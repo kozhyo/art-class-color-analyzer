@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>명화 색 분석기</title>
+<style>
+  :root {
+    --ink: #2b2b2b;
+    --paper: #faf7f2;
+    --line: #ddd5c8;
+    --accent: #8a5a3b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    padding: 24px 32px 60px;
+  }
+  h1 {
+    font-size: 22px;
+    margin: 0 0 4px;
+  }
+  p.lead {
+    margin: 0 0 20px;
+    color: #665f55;
+    font-size: 14px;
+  }
+
+  /* 접근성 도구모음 */
+  .a11y-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+  }
+  .a11y-btn {
+    font-size: 15px;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: #444;
+    cursor: pointer;
+    min-height: 44px;
+  }
+  .a11y-btn[aria-pressed="true"] {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  a, button, [role="button"], input[type="range"], .tab, .paint-tube, .color-swatch-btn, .medium-btn, .mode-btn {
+    outline-offset: 2px;
+  }
+  a:focus-visible, button:focus-visible, [role="button"]:focus-visible,
+  input[type="range"]:focus-visible, .tab:focus-visible, .paint-tube:focus-visible,
+  .color-swatch-btn:focus-visible, .medium-btn:focus-visible, .mode-btn:focus-visible {
+    outline: 3px solid #1a73e8;
+    outline-offset: 2px;
+  }
+
+  /* 글씨 크게 모드 */
+  body.a11y-large { font-size: 118%; }
+  body.a11y-large h1 { font-size: 30px; }
+  body.a11y-large .tab, body.a11y-large .a11y-btn, body.a11y-large .mode-btn,
+  body.a11y-large .medium-btn, body.a11y-large .clear-mix-btn { font-size: 17px; padding: 12px 18px; }
+  body.a11y-large .paint-tube, body.a11y-large .color-swatch-btn { width: 96px; height: 70px; font-size: 16px; }
+  body.a11y-large .easy-label, body.a11y-large .section-title { font-size: 22px; }
+  body.a11y-large .steps { font-size: 23px; }
+  body.a11y-large .dot-row .color-name { font-size: 22px; }
+  body.a11y-large .dot { width: 38px; height: 38px; }
+
+  /* 고대비 모드 */
+  body.a11y-contrast { background: #000; color: #fff; }
+  body.a11y-contrast .panel, body.a11y-contrast .canvas-wrap, body.a11y-contrast .practice-card,
+  body.a11y-contrast .coloring-canvas-wrap, body.a11y-contrast .practice-canvas-wrap {
+    background: #000 !important;
+    border: 2px solid #fff !important;
+    color: #fff !important;
+  }
+  body.a11y-contrast p, body.a11y-contrast span, body.a11y-contrast label, body.a11y-contrast div {
+    color: #fff;
+  }
+  body.a11y-contrast .tab, body.a11y-contrast .a11y-btn, body.a11y-contrast .mode-btn,
+  body.a11y-contrast .medium-btn, body.a11y-contrast .clear-mix-btn {
+    background: #000; color: #fff; border: 2px solid #fff;
+  }
+  body.a11y-contrast .tab.active, body.a11y-contrast .mode-btn.active,
+  body.a11y-contrast .medium-btn.active, body.a11y-contrast .a11y-btn[aria-pressed="true"] {
+    background: #ffeb3b; color: #000; border-color: #ffeb3b;
+  }
+  body.a11y-contrast .edu-box { background: #111; border-color: #fff; color: #fff; }
+  body.a11y-contrast .status { color: #fff; }
+
+  /* 움직임 줄이기: 애니메이션·전환효과 최소화 (전정기관 민감/주의산만 학생 배려) */
+  body.a11y-reduced-motion * {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: #555;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .country-tabs .tab {
+    font-size: 20px;
+    padding: 8px 12px;
+  }
+  .flag-icon {
+    width: 24px;
+    height: auto;
+    vertical-align: middle;
+    border-radius: 2px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
+    margin-right: 2px;
+  }
+  .flag-emoji {
+    font-size: 20px;
+  }
+  .painting-tabs {
+    margin-bottom: 16px;
+  }
+  .country-row {
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .country-row .country-tabs {
+    flex: 1;
+    margin-bottom: 0;
+    min-width: 260px;
+  }
+  .map-box {
+    width: 300px;
+    flex: 0 0 auto;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .map-title {
+    font-size: 13px;
+    font-weight: bold;
+    color: #444;
+    margin-bottom: 6px;
+  }
+  .map-wrap {
+    position: relative;
+    width: 100%;
+  }
+  .map-img {
+    width: 100%;
+    display: block;
+    border-radius: 4px;
+    background: #eaf3fb;
+  }
+  .map-pin {
+    position: absolute;
+    font-size: 26px;
+    transform: translate(-50%, -100%);
+    transition: left 0.3s ease, top 0.3s ease;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.5));
+  }
+  .main {
+    display: flex;
+    gap: 28px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .canvas-wrap {
+    position: relative;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 10px;
+    padding: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .edu-box {
+    display: none;
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: #fbf4ea;
+    border: 1px solid #ecdfc8;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #5a4a35;
+  }
+  .edu-box .edu-title {
+    font-weight: bold;
+    font-size: 13px;
+    color: #8a5a3b;
+    margin-bottom: 4px;
+  }
+  .glossary-term {
+    border-bottom: 2px dotted #8a5a3b;
+    cursor: help;
+    font-weight: bold;
+  }
+  body.a11y-contrast .glossary-term {
+    border-bottom-color: #ffeb3b;
+    color: #ffeb3b;
+  }
+  canvas {
+    display: block;
+    max-width: 560px;
+    width: 560px;
+    height: auto;
+    border-radius: 4px;
+    cursor: none;
+  }
+  .status {
+    font-size: 13px;
+    color: #888;
+    padding: 6px 2px 0;
+  }
+  .brush-cursor {
+    position: fixed;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #ffffff;
+    outline: 2px solid rgba(0,0,0,0.6);
+    border-radius: 50%;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    display: none;
+    z-index: 50;
+    mix-blend-mode: difference;
+  }
+  .panel {
+    flex: 1;
+    min-width: 340px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 18px 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .panel h2 {
+    font-size: 15px;
+    margin: 0 0 12px;
+    color: #444;
+  }
+
+  /* 모드 토글 */
+  .mode-toggle {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .mode-btn {
+    flex: 1;
+    font-size: 16px;
+    font-weight: bold;
+    padding: 12px 10px;
+    border-radius: 10px;
+    border: 2px solid var(--line);
+    background: #fff;
+    color: #555;
+    cursor: pointer;
+  }
+  .mode-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  /* 쉬운 모드 */
+  .easy-label {
+    font-size: 19px;
+    font-weight: bold;
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .big-swatch {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 24px;
+    border-radius: 18px;
+    border: 3px solid rgba(0,0,0,0.15);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  .section-title {
+    font-size: 18px;
+    font-weight: bold;
+    margin: 0 0 14px;
+    color: #444;
+  }
+  .dot-area {
+    margin-bottom: 26px;
+  }
+  .dot-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .dot-row .color-name {
+    width: 64px;
+    font-size: 19px;
+    font-weight: bold;
+  }
+  .dot-group {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+  .dot {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid rgba(0,0,0,0.3);
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    flex: 0 0 auto;
+  }
+  .dot-count {
+    font-size: 17px;
+    color: #555;
+    font-weight: bold;
+  }
+  .steps {
+    list-style: none;
+    padding-left: 0;
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.9;
+  }
+  .steps li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .step-num {
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    text-align: center;
+    line-height: 30px;
+    font-size: 15px;
+    font-weight: bold;
+  }
+
+  /* 자세히 보기(기존 퍼센트 모드) */
+  .swatches {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .swatch-box {
+    flex: 1;
+    text-align: center;
+  }
+  .swatch {
+    width: 100%;
+    height: 72px;
+    border-radius: 8px;
+    border: 1px solid rgba(0,0,0,0.15);
+    margin-bottom: 6px;
+  }
+  .swatch-label {
+    font-size: 12px;
+    color: #666;
+  }
+  .swatch-rgb {
+    font-size: 11px;
+    color: #999;
+    font-family: Consolas, monospace;
+  }
+  .bars {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 56px 1fr 46px;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+  }
+  .bar-track {
+    background: #f1ece3;
+    border-radius: 5px;
+    height: 16px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+  .bar-pct {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: #555;
+  }
+  .note {
+    font-size: 12.5px;
+    color: #7a7266;
+    line-height: 1.6;
+    border-top: 1px dashed var(--line);
+    padding-top: 12px;
+  }
+  .placeholder {
+    color: #aaa;
+    font-size: 15px;
+    padding: 40px 0;
+    text-align: center;
+  }
+  .credit {
+    margin-top: 28px;
+    font-size: 11.5px;
+    color: #a79f93;
+  }
+
+  /* 직접 섞어보기 실습 카드 */
+  .practice-card {
+    margin-top: 28px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px 22px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+  .practice-card h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  .practice-desc {
+    font-size: 14px;
+    color: #665f55;
+    margin: 0 0 18px;
+    line-height: 1.6;
+  }
+
+  .practice-row {
+    display: flex;
+    gap: 24px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .paint-tubes {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .paint-tube {
+    width: 76px;
+    height: 56px;
+    border-radius: 10px;
+    border: 2px solid rgba(0,0,0,0.2);
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .practice-canvas-wrap {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    background: #fafafa;
+  }
+  #mixCanvas {
+    display: block;
+    width: 480px;
+    height: 320px;
+    border-radius: 6px;
+    cursor: none;
+    touch-action: none;
+    background: #ffffff;
+  }
+  .brush-cursor-paint {
+    position: fixed;
+    font-size: 34px;
+    line-height: 1;
+    pointer-events: none;
+    display: none;
+    z-index: 50;
+    transform: translate(-6px, -30px) rotate(-40deg);
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.35));
+  }
+  .practice-result {
+    text-align: center;
+    min-width: 120px;
+  }
+  .practice-result .big-swatch {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 10px;
+  }
+  .practice-result-label {
+    font-size: 14px;
+    font-weight: bold;
+    color: #444;
+    margin-bottom: 14px;
+  }
+  .clear-mix-btn {
+    font-size: 13px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    cursor: pointer;
+    color: #555;
+  }
+
+  /* 명화 도안 색칠하기 */
+  .medium-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .medium-label {
+    font-size: 14px;
+    color: #555;
+  }
+  .medium-tabs {
+    display: flex;
+    gap: 8px;
+  }
+  .medium-btn {
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #555;
+    cursor: pointer;
+  }
+  .medium-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+  .brush-size-control {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #555;
+    margin-bottom: 16px;
+  }
+  .brush-size-control input[type="range"] {
+    width: 160px;
+    height: 28px;
+  }
+  .brush-size-control input[type="range"]::-webkit-slider-thumb {
+    width: 28px;
+    height: 28px;
+  }
+  .brush-size-control span {
+    font-weight: bold;
+    min-width: 24px;
+    text-align: right;
+  }
+  .brush-step-btn {
+    width: 40px;
+    height: 40px;
+    font-size: 20px;
+    font-weight: bold;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: #fff;
+    color: #444;
+    cursor: pointer;
+  }
+  .coloring-row {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .coloring-palette {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .color-swatch-btn {
+    width: 76px;
+    height: 56px;
+    border-radius: 10px;
+    border: 3px solid rgba(0,0,0,0.2);
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .color-swatch-btn.selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(138,90,59,0.35);
+  }
+  .coloring-canvas-wrap {
+    position: relative;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+    background: #fff;
+  }
+  #coloringCanvas {
+    display: block;
+    max-width: 820px;
+    width: 820px;
+    height: auto;
+    border-radius: 4px;
+    cursor: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>🎨 명화 색 분석기</h1>
+<p class="lead">명화 위를 클릭하면 그 지점의 색을 추출하고, 빨강·노랑·파랑(미술의 3원색)과 흰색·검정을 어떤 비율로 섞어야 비슷한 색이 나오는지 계산해서 보여줍니다.</p>
+
+<div class="a11y-bar" role="toolbar" aria-label="화면 보기 설정">
+  <button class="a11y-btn" id="a11yLargeBtn" aria-pressed="false">🔎 글씨 크게</button>
+  <button class="a11y-btn" id="a11yContrastBtn" aria-pressed="false">◐ 고대비 모드</button>
+  <button class="a11y-btn" id="a11yMotionBtn" aria-pressed="false">⏸️ 움직임 줄이기</button>
+</div>
+
+<div class="country-row">
+  <div class="tabs country-tabs" id="countryTabs" role="tablist" aria-label="나라 선택"></div>
+  <div class="map-box" id="mapBox">
+    <div class="map-title" id="mapTitle">🗺️ 세계 지도에서 찾아보기</div>
+    <div class="map-wrap">
+      <img class="map-img" src="https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/World_location_map.svg/1280px-World_location_map.svg.png" alt="세계 지도">
+      <div class="map-pin" id="mapPin" aria-hidden="true">📍</div>
+    </div>
+  </div>
+</div>
+<div class="tabs painting-tabs" id="paintingTabs" role="tablist" aria-label="그림 선택"></div>
+
+<div class="main">
+  <div class="canvas-wrap">
+    <canvas id="canvas" width="560" height="560" role="img" aria-label="선택한 명화 이미지. 클릭하면 그 지점의 색을 분석합니다."></canvas>
+    <div class="status" id="status">이미지를 불러오는 중...</div>
+    <div class="edu-box" id="eduBox"></div>
+    <button class="a11y-btn" id="readAloudBtn" style="margin-top:8px;">🔊 음성으로 듣기</button>
+  </div>
+
+  <div class="panel">
+    <div class="mode-toggle">
+      <button class="mode-btn active" id="modeEasyBtn">쉬운 모드</button>
+      <button class="mode-btn" id="modeDetailBtn">자세히 보기</button>
+    </div>
+
+    <div id="emptyNote" class="placeholder">그림 위의 한 지점을 클릭해 보세요.</div>
+
+    <!-- 쉬운 모드 -->
+    <div id="easyView" style="display:none;">
+      <div class="easy-label">① 원래 색</div>
+      <div class="big-swatch" id="bigSwatch" style="background:#eee;"></div>
+
+      <div class="section-title">② 점으로 보는 물감 섞는 방법</div>
+      <div class="dot-area" id="dotArea"></div>
+
+      <div class="section-title">③ 이렇게 섞어 보세요</div>
+      <ol class="steps" id="stepList"></ol>
+    </div>
+
+    <!-- 자세히 보기 -->
+    <div id="detailView" style="display:none;">
+      <h2>클릭한 지점의 색 분석 (퍼센트)</h2>
+      <div class="swatches">
+        <div class="swatch-box">
+          <div class="swatch" id="swatchOriginal" style="background:#eee;"></div>
+          <div class="swatch-label">① 실제 클릭한 색</div>
+          <div class="swatch-rgb" id="rgbOriginal">R - , G - , B -</div>
+        </div>
+        <div class="swatch-box">
+          <div class="swatch" id="swatchMixed" style="background:#eee;"></div>
+          <div class="swatch-label">② 계산된 혼합색(근사)</div>
+          <div class="swatch-rgb" id="rgbMixed">R - , G - , B -</div>
+        </div>
+      </div>
+
+      <div class="bars" id="bars">
+        <div class="bar-row">
+          <span>빨강</span><div class="bar-track"><div class="bar-fill" id="barRed" style="background:#d9342b;"></div></div><span class="bar-pct" id="pctRed">0%</span>
+        </div>
+        <div class="bar-row">
+          <span>노랑</span><div class="bar-track"><div class="bar-fill" id="barYellow" style="background:#f4c20d;"></div></div><span class="bar-pct" id="pctYellow">0%</span>
+        </div>
+        <div class="bar-row">
+          <span>파랑</span><div class="bar-track"><div class="bar-fill" id="barBlue" style="background:#1265bd;"></div></div><span class="bar-pct" id="pctBlue">0%</span>
+        </div>
+        <div class="bar-row">
+          <span>흰색</span><div class="bar-track"><div class="bar-fill" id="barWhite" style="background:#cfcfcf;"></div></div><span class="bar-pct" id="pctWhite">0%</span>
+        </div>
+        <div class="bar-row">
+          <span>검정</span><div class="bar-track"><div class="bar-fill" id="barBlack" style="background:#3a3a3a;"></div></div><span class="bar-pct" id="pctBlack">0%</span>
+        </div>
+      </div>
+
+      <div class="note">
+        ※ 빨강·노랑·파랑을 실제로 섞어도 물감 특성상 완벽히 같은 색이 나오지는 않습니다. 이 도구는 "원색 혼합 비율"이라는 개념을 직관적으로 이해하기 위한 근사 계산이며, 실제 물감 혼합 결과와 다를 수 있습니다.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="practice-card">
+  <h2>🖌️ 내가 직접 색 섞어보기</h2>
+  <p class="practice-desc">왼쪽 물감 통을 누르면 흰 접시 위에 물감이 짜집니다. 접시 위에서 마우스를 누른 채로 문지르면 붓으로 섞는 것처럼 물감이 섞여요.</p>
+  <div class="practice-row">
+    <div class="paint-tubes" id="paintTubes"></div>
+    <div class="practice-canvas-wrap">
+      <canvas id="mixCanvas" width="480" height="320" role="img" aria-label="색을 섞는 흰 접시. 왼쪽 물감 통을 눌러 물감을 짜고 문질러 섞습니다."></canvas>
+    </div>
+    <div class="practice-result">
+      <div class="big-swatch" id="mixResultSwatch" style="background:#fff;"></div>
+      <div class="practice-result-label">완성된 색</div>
+      <button class="clear-mix-btn" id="clearMixBtn">접시 닦기</button>
+    </div>
+  </div>
+</div>
+
+<div class="practice-card">
+  <h2>🖍️ 명화 도안에 내가 만든 색 칠하기</h2>
+  <p class="practice-desc">지금 보고 있는 명화를 선 그림(도안)으로 바꿨어요. 왼쪽에서 색을 고른 뒤, 도안 위에서 마우스를 누른 채로 문지르면 붓이 지나간 자리만 색칠됩니다. "내가 섞은 색"을 누르면 위에서 직접 섞은 색을 그대로 가져와 칠할 수 있어요.</p>
+  <div class="medium-control">
+    <span class="medium-label">재료 느낌</span>
+    <div class="medium-tabs" id="mediumTabs"></div>
+  </div>
+  <div class="brush-size-control">
+    <label for="brushSizeSlider">🖌️ 브러시 굵기</label>
+    <button class="brush-step-btn" id="brushSizeMinusBtn" aria-label="브러시 굵기 줄이기" type="button">−</button>
+    <input type="range" id="brushSizeSlider" min="3" max="35" value="13" aria-label="브러시 굵기">
+    <button class="brush-step-btn" id="brushSizePlusBtn" aria-label="브러시 굵기 늘리기" type="button">+</button>
+    <span id="brushSizeValue">13</span>
+  </div>
+  <div class="coloring-row">
+    <div class="coloring-palette" id="coloringPalette"></div>
+    <div class="coloring-canvas-wrap">
+      <canvas id="coloringCanvas" width="460" height="460" role="img" aria-label="명화 도안. 색을 고른 뒤 붓으로 문질러 칠합니다."></canvas>
+      <div class="status" id="coloringStatus">도안을 만드는 중...</div>
+    </div>
+    <div class="practice-result">
+      <button class="clear-mix-btn" id="undoColoringBtn">↩️ 되돌리기</button>
+      <button class="clear-mix-btn" id="regenOutlineBtn" style="margin-top:8px;">도안 다시 그리기</button>
+      <button class="clear-mix-btn" id="printOutlineBtn" style="margin-top:8px;">🖨️ 도안 출력하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="credit">이미지 출처: Wikimedia Commons (저작권 만료 공개 이미지)</div>
+
+<div class="brush-cursor" id="brushCursor"></div>
+<div class="brush-cursor-paint" id="mixBrushCursor">🖌️</div>
+<div class="brush-cursor-paint" id="coloringBrushCursor">🖌️</div>
+
+<script>
+// ---------- 명화 데이터 (국가별로 그룹화, 저작권 확인된 작품만) ----------
+const COUNTRIES = [
+  { code: "kr", flag: "🇰🇷", name: "한국" },
+  { code: "cn", flag: "🇨🇳", name: "중국" },
+  { code: "jp", flag: "🇯🇵", name: "일본" },
+  { code: "fr", flag: "🇫🇷", name: "프랑스" },
+  { code: "it", flag: "🇮🇹", name: "이탈리아" },
+  { code: "es", flag: "🇪🇸", name: "스페인" },
+  { code: "nl", flag: "🇳🇱", name: "네덜란드" },
+  { code: "gb", flag: "🇬🇧", name: "영국" },
+];
+
+// 세계지도(등장방형도법, World location map.svg 기준)에서 위도/경도를 %좌표로 바꾸는 데 쓰는 대표 좌표
+const COUNTRY_COORDS = {
+  kr: { lat: 37.5, lon: 127.0 },
+  cn: { lat: 39.9, lon: 116.4 },
+  jp: { lat: 35.7, lon: 139.7 },
+  fr: { lat: 48.9, lon: 2.3 },
+  it: { lat: 41.9, lon: 12.5 },
+  es: { lat: 40.4, lon: -3.7 },
+  nl: { lat: 52.4, lon: 4.9 },
+  gb: { lat: 51.5, lon: -0.1 }
+};
+
+const ARTWORKS_BY_COUNTRY = {
+  kr: [
+    { id: "kr1", title: "인왕제색도", sub: "정선, 1751", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a7/Inwangjesaekdo.jpg/960px-Inwangjesaekdo.jpg", edu: "정선(1676~1759)은 조선 후기를 대표하는 화가로, '겸재'라는 호로도 잘 알려져 있어요. 이 그림은 정선이 76세였던 1751년, 평생지기였던 사천 이병연이 병으로 몸져누웠다는 소식을 듣고 그를 걱정하며 그렸다고 전해져요. 소나기가 막 그친 뒤 안개가 피어오르는 인왕산을 직접 보고 그렸는데, 당시에는 중국 화풍을 따라 상상 속 산수를 그리는 게 보통이었던 것과 달리 실제 우리 풍경을 담았다는 점이 특별해요. 짙은 먹을 겹겹이 찍어 바위의 무게감을 표현한 '적묵법'이 돋보이는 이 작품은 국보로 지정되어 국립중앙박물관에 있어요." },
+    { id: "kr2", title: "금강전도", sub: "정선, 1734", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c2/Geumgangjeondo.jpg/960px-Geumgangjeondo.jpg", edu: "정선이 59세였던 1734년에 그린 작품으로, 금강산의 1만 2천 봉우리를 하늘에서 내려다본 듯한 둥근 구도로 담았어요. 당시 조선의 많은 선비들이 금강산 여행을 꿈꿨지만 직접 가보기 힘들었기 때문에, 이런 그림이 '마음으로 떠나는 금강산 여행'이 되어 주었답니다. 정선은 실제로 금강산을 여러 차례 답사한 뒤 이 그림을 그려, 상상이 아닌 진짜 지형을 바탕으로 그렸어요. 국보 제217호로 지정되어 있어요." },
+    { id: "kr3", title: "몽유도원도", sub: "안견, 1447", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/93/Dream_Journey_to_the_Peach_Blossom_Land.jpg/960px-Dream_Journey_to_the_Peach_Blossom_Land.jpg", edu: "화가 안견이 1447년, 세종대왕의 셋째 아들인 안평대군의 부탁으로 그린 그림이에요. 안평대군이 어느 날 밤 꿈에서 박팽년과 함께 복숭아꽃이 가득 핀 환상적인 마을(무릉도원)을 거닐었는데, 그 꿈 이야기를 듣고 안견이 단 3일 만에 그려냈다고 해요. 그림 뒤에는 안평대군을 비롯해 신숙주, 성삼문 등 당대 최고 지식인 21명이 쓴 감상글이 함께 붙어 있어 더욱 특별해요. 안타깝게도 임진왜란 때 일본으로 건너가, 지금은 일본 덴리대학 도서관이 소장하고 있어요." },
+    { id: "kr5", title: "서당 (단원풍속도첩)", sub: "김홍도", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d0/Danwon-Ssireum.jpg/960px-Danwon-Ssireum.jpg", edu: "김홍도(1745~1806년경)는 '단원'이라는 호로 불리며 조선 후기 최고의 풍속화가로 꼽혀요. 정조 임금의 사랑을 받아 궁중 화가로도 활동했답니다. 이 그림은 훈장님께 혼이 나 눈물을 훔치는 아이와, 그 모습을 보며 키득거리는 다른 학생들의 모습을 재치 있게 포착했어요. 양반이 아닌 평범한 서당 아이들의 일상을 주인공으로 삼았다는 점에서, 당시로서는 신선한 그림이었어요." },
+  ],
+  cn: [
+    { id: "cn1", title: "청명상하도", sub: "장택단", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d2/Bianjing_city_gate.JPG/960px-Bianjing_city_gate.JPG", edu: "장택단(張擇端)은 북송 시대 궁중 화가로, 황제 휘종의 눈에 들 만큼 뛰어난 솜씨를 지녔다고 알려져 있어요. 이 그림은 청명절(봄맞이 명절) 무렵 수도 변경(지금의 카이펑)의 번화한 모습을 5m가 넘는 긴 두루마리에 담은 작품이에요. 다리 위 상인들, 배를 끄는 뱃사공, 점을 봐주는 사람까지 800명이 넘는 인물이 등장해 '움직이는 사진'처럼 그 시대를 생생히 보여줘요. 지금도 중국에서 가장 유명한 그림으로 꼽히며, 베이징 고궁박물원이 소장하고 있어요." },
+    { id: "cn4", title: "계산행려도", sub: "범관", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/%E8%B0%BF%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE%E8%BD%B4.%E6%BA%AA%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE.%E5%AE%8B.%E8%8C%83%E5%AE%BD.%E7%BB%A2%E6%9C%AC%E6%B5%85%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg/960px-%E8%B0%BF%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE%E8%BD%B4.%E6%BA%AA%E5%B1%B1%E8%A1%8C%E6%97%85%E5%9B%BE.%E5%AE%8B.%E8%8C%83%E5%AE%BD.%E7%BB%A2%E6%9C%AC%E6%B5%85%E8%AE%BE%E8%89%B2.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.jpg", edu: "범관(范寬)은 북송 초기의 산수화가로, 산속에 은둔하며 직접 자연을 관찰해 그림을 그린 것으로 유명해요. 이 작품은 쌀알을 흩뿌린 듯한 작은 점들을 무수히 찍는 '우점준'이라는 독특한 붓질로 거친 화강암 산의 질감을 표현했어요. 화면 오른쪽 아래, 나뭇잎 사이에 아주 작게 숨겨진 범관의 서명이 있는데, 이 서명은 그림이 발견된 지 거의 천 년이 지난 뒤에야 발견되었답니다. 대만 국립고궁박물원에 있는 이 작품은 중국 산수화 역사상 최고 걸작 중 하나로 꼽혀요." },
+    { id: "cn5", title: "조춘도", sub: "곽희", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/%E6%97%A9%E6%98%A5%E5%9B%BE%E8%BD%B4.%E5%8C%97%E5%AE%8B.%E9%83%AD%E7%86%99%E7%BB%98.%E7%BB%A2%E6%9C%AC%E6%B5%85%E8%AE%BE%E8%89%B2.%E5%AE%8B%E7%A5%9E%E5%AE%97%E7%86%99%E5%AE%81%E4%BA%94%E5%B9%B4.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.tif/lossy-page1-960px-%E6%97%A9%E6%98%A5%E5%9B%BE%E8%BD%B4.%E5%8C%97%E5%AE%8B.%E9%83%AD%E7%86%99%E7%BB%98.%E7%BB%A2%E6%9C%AC%E6%B5%85%E8%AE%BE%E8%89%B2.%E5%AE%8B%E7%A5%9E%E5%AE%97%E7%86%99%E5%AE%81%E4%BA%94%E5%B9%B4.%E5%8F%B0%E5%8C%97%E6%95%85%E5%AE%AB%E5%8D%9A%E7%89%A9%E9%99%A2%E8%97%8F.tif.jpg", edu: "곽희(郭熙)는 북송 신종 황제가 가장 아낀 궁정 화가였어요. 1072년에 그린 이 작품은 아직 잎이 다 돋지 않은 이른 봄, 안개가 산 사이로 스며드는 신비로운 풍경을 그렸어요. 곽희는 산을 한 방향에서만 보지 않고, 높은 곳에서 본 모습·멀리서 본 모습·평평하게 본 모습을 한 그림 안에 섞어 그리는 '삼원법'이라는 독창적인 방법을 썼답니다. 대만 국립고궁박물원이 소장한 '고궁삼보' 중 하나로 꼽혀요." },
+    { id: "cn6", title: "한희재야연도", sub: "고굉중", url: "https://upload.wikimedia.org/wikipedia/commons/5/56/Han_Xizai_Night_Party_%28part%29.jpg", edu: "오대 남당의 화가 고굉중(顧閎中)이 그린 그림으로, 사실은 황제의 '비밀 임무'에서 시작됐다는 이야기가 전해져요. 남당의 황제는 신하 한희재가 밤마다 파티를 연다는 소문을 듣고, 고굉중을 몰래 보내 그 모습을 엿보고 그림으로 그려 오게 했대요. 그림은 연회의 여러 장면을 이어서 보여주는데, 한희재의 복잡한 표정 속에서 정치적 긴장감까지 느껴진다는 평가를 받아요. 현재 전하는 작품은 송대의 모사본으로, 베이징 고궁박물원에 있어요." },
+    { id: "cn7", title: "낙신부도", sub: "고개지", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d4/%E5%90%8D%E7%BB%98%E9%9B%86%E7%8F%8D%E5%86%8C_1_%E5%8D%97%E5%AE%8B_%E4%BD%9A%E5%90%8D_%E6%91%B9%E6%99%8B%E9%A1%BE%E6%81%BA%E4%B9%8B%E6%B4%9B%E7%A5%9E%E5%9B%BE.jpg/960px-%E5%90%8D%E7%BB%98%E9%9B%86%E7%8F%8D%E5%86%8C_1_%E5%8D%97%E5%AE%8B_%E4%BD%9A%E5%90%8D_%E6%91%B9%E6%99%8B%E9%A1%BE%E6%81%BA%E4%B9%8B%E6%B4%9B%E7%A5%9E%E5%9B%BE.jpg", edu: "동진 시대 화가 고개지(顧愷之, 345?~406?)는 '화성(畵聖, 그림의 성인)'이라 불릴 만큼 존경받은 인물화가예요. 이 그림은 삼국시대 시인 조식이 쓴 '낙신부'라는 시를 바탕으로, 시인이 낙수라는 강가에서 여신 복비를 만나 사랑에 빠지지만 결국 이루어지지 못하고 헤어지는 이야기를 그렸어요. 인물의 크기를 배경보다 훨씬 크게 그려 중요한 대상을 강조하는 초기 중국 회화 특유의 방식이 돋보여요. 원작은 사라졌고, 지금 전하는 것은 후대의 모사본이에요." },
+  ],
+  jp: [
+    { id: "jp1", title: "가나가와 해변의 높은 파도 아래", sub: "가쓰시카 호쿠사이", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0a/The_Great_Wave_off_Kanagawa.jpg/960px-The_Great_Wave_off_Kanagawa.jpg", edu: "가쓰시카 호쿠사이(葛飾北斎, 1760~1849)는 70세가 넘어서도 '나는 아직 진짜 그림을 그리지 못했다'고 말했을 만큼 평생 그림에 매달린 화가예요. 이 작품은 후지산을 36가지 모습으로 그린 연작 '후가쿠 36경' 중 하나로, 거대한 파도의 발톱 같은 포말과 그 사이로 작게 보이는 후지산을 대비시켰어요. 목판화였기 때문에 같은 그림이 수천 장 찍혀 나갔고, 훗날 반 고흐 같은 유럽 화가들에게도 큰 영향을 주었답니다." },
+    { id: "jp2", title: "도카이도 53차", sub: "우타가와 히로시게", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f7/Hiroshige_le_pont_Nihonbashi_%C3%A0_l%27aube.jpg/960px-Hiroshige_le_pont_Nihonbashi_%C3%A0_l%27aube.jpg", edu: "우타가와 히로시게(歌川広重, 1797~1858)는 에도(지금의 도쿄)와 교토를 잇는 도카이도 길의 역참 마을 53곳과 출발·도착지를 더해 55장의 연작 판화를 그렸어요. 비, 눈, 안개 등 날씨와 계절의 변화를 서정적으로 담아낸 것이 특징이에요. 이 연작은 당시 여행이 자유롭지 않았던 사람들에게 '그림으로 떠나는 여행'을 선물해 주었고, 지금도 일본 풍경 판화의 최고봉으로 꼽혀요." },
+    { id: "jp6", title: "미인도(견반이미인도)", sub: "히시카와 모로노부", url: "https://upload.wikimedia.org/wikipedia/commons/7/7f/Beauty_looking_back.jpg", edu: "히시카와 모로노부(菱川師宣, 1618~1694)는 '우키요에의 아버지'라 불리는 화가예요. 그 전까지 삽화 정도로 여겨지던 목판화를 독립된 미술 작품으로 끌어올린 인물이죠. 이 작품은 길을 걷다 문득 뒤를 돌아보는 여인의 한순간을 포착했는데, 화려한 기모노 무늬와 자연스러운 몸짓이 돋보여요. 특별한 배경 없이 인물 한 명에 집중한 이 구도는 이후 '미인화'라는 장르의 출발점이 되었어요." },
+    { id: "jp7", title: "조수인물희화", sub: "작자미상", url: "https://upload.wikimedia.org/wikipedia/commons/f/fa/Chouju_sumo2.jpg", edu: "작자는 정확히 밝혀지지 않았지만 전통적으로 헤이안 시대 승려 화가 토바 소조가 그렸다고 전해져요(확인 필요). 토끼, 개구리, 원숭이 같은 동물들이 사람처럼 옷을 입고 씨름을 하거나 헤엄치는 모습을 익살스럽게 그려, 당시 승려나 귀족 사회를 풍자했다는 해석이 많아요. 특정한 줄거리 없이 그림만으로 이야기를 전달하는 방식 때문에 '일본 만화의 원조'로도 불려요. 교토 고산지에 전해지던 국보로, 지금은 일부가 도쿄·교토국립박물관에 나뉘어 보관돼요." },
+    { id: "jp8", title: "추동산수도", sub: "셋슈 토요", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/Autumn_and_Winter_Landscape.jpg/960px-Autumn_and_Winter_Landscape.jpg", edu: "셋슈 토요(雪舟等楊, 1420~1506?)는 승려이자 화가로, 젊은 시절 명나라(중국)에 직접 건너가 그림을 배운 몇 안 되는 일본 화가 중 한 명이에요. 이 작품은 가을과 겨울, 두 계절의 산수를 각지고 날카로운 붓선으로 표현했는데, 중국 수묵화를 그대로 따라 하지 않고 일본만의 개성 있는 화풍으로 재해석했다는 평가를 받아요." },
+  ],
+  fr: [
+    { id: "fr1", title: "인상, 해돋이", sub: "모네", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Monet_-_Impression%2C_Sunrise.jpg/960px-Monet_-_Impression%2C_Sunrise.jpg", edu: "클로드 모네(1840~1926)가 고향인 르아브르 항구의 아침 풍경을 그린 작품이에요. 1874년 전시회에 이 그림이 걸리자 한 평론가가 '이건 그림이 아니라 그냥 인상(느낌)일 뿐이다'라며 비꼬았는데, 모네와 동료 화가들은 오히려 이 말을 받아들여 자신들을 '인상주의자'라고 부르기 시작했어요. 안개 낀 항구에서 해가 떠오르는 찰나의 빛을 빠른 붓질로 포착한 이 그림이, 결국 미술사에서 가장 중요한 사조 중 하나의 이름이 된 셈이에요." },
+    { id: "fr2", title: "그랑드자트 섬의 일요일 오후", sub: "쇠라", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg/960px-A_Sunday_on_La_Grande_Jatte%2C_Georges_Seurat%2C_1884.jpg", edu: "조르주 쇠라(1859~1891)는 색을 섞지 않고 원색의 작은 점을 캔버스에 수만 번 찍어서, 보는 사람의 눈 속에서 색이 섞이게 하는 '점묘법'을 개발했어요. 이 그림을 완성하는 데 2년 가까이 걸렸고, 파리 시민들이 센 강변 공원에서 한가로이 쉬는 모습을 마치 과학 실험처럼 정교하게 계산해서 그렸답니다. 인상주의의 감각적인 붓질과 달리 이성적이고 체계적인 방식으로 그렸다 해서 '신인상주의'라고 불려요." },
+    { id: "fr3", title: "민중을 이끄는 자유의 여신", sub: "들라크루아", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg/960px-La_Libert%C3%A9_guidant_le_peuple_-_Eug%C3%A8ne_Delacroix_-_Mus%C3%A9e_du_Louvre_Peintures_RF_129_-_apr%C3%A8s_restauration_2024.jpg", edu: "외젠 들라크루아(1798~1863)가 1830년 프랑스 7월 혁명이 일어난 바로 그해에 그린 작품이에요. 가슴을 드러낸 채 삼색기를 들고 시민들을 이끄는 여성은 실존 인물이 아니라 '자유'를 상징하는 상상 속 인물이에요. 그 옆에는 신사, 노동자, 어린아이까지 다양한 계층의 사람들이 함께 그려져 있어, 혁명이 특정 계급만의 것이 아니었음을 보여줘요." },
+    { id: "fr4", title: "호라티우스 형제의 맹세", sub: "다비드", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bd/Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg/960px-Le_Serment_des_Horaces_-_Jacques-Louis_David_-_Mus%C3%A9e_du_Louvre_Peintures_INV_3692_%3B_MR_1432.jpg", edu: "자크루이 다비드(1748~1825)가 1784년 그린 이 작품은 고대 로마 전설을 소재로 해요. 로마와 이웃 도시 사이에 전쟁이 벌어지자, 호라티우스 집안의 세 아들이 나라를 위해 목숨을 바치기로 맹세하는 장면을 그렸어요. 화면 오른쪽에는 그 상대 집안과 결혼한 누이와 아내들이 슬픔에 잠겨 있어, 나라를 위한 의무와 가족의 정 사이의 갈등을 극적으로 보여줘요. 혼란스러웠던 프랑스 혁명 직전, 사람들에게 애국심과 자기희생을 호소하는 그림으로 큰 인기를 끌었어요." },
+    { id: "fr5", title: "올랭피아", sub: "마네", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Edouard_Manet_-_Olympia_-_Google_Art_ProjectFXD.jpg/960px-Edouard_Manet_-_Olympia_-_Google_Art_ProjectFXD.jpg", edu: "에두아르 마네(1832~1883)가 1863년 그린 이 작품은 전시되자마자 큰 스캔들을 일으켰어요. 신화 속 여신이 아니라, 당시 파리의 실존 여성으로 보이는 인물이 거리낌 없이 관람자를 똑바로 쳐다보고 있었기 때문이에요. 당시 사람들은 '부도덕하다'며 분노했고 그림에 손을 대려는 사람까지 있었다고 전해져요. 하지만 오늘날에는 현실을 있는 그대로 그리려 한 '근대 회화의 시작'을 알린 기념비적인 작품으로 평가받아요." },
+    { id: "fr6", title: "압생트", sub: "드가", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg/960px-Edgar_Degas_-_In_a_Caf%C3%A9_-_Google_Art_Project_2.jpg", edu: "에드가 드가(1834~1917)는 인상주의 화가 중에서도 유독 사람의 순간적인 몸짓과 표정을 포착하는 데 뛰어났어요. 이 그림은 파리의 한 카페에서 술(압생트)잔을 앞에 두고 멍하니 앉아 있는 여성과 그 옆의 남성을 그렸는데, 두 사람 다 서로 눈을 마주치지 않아 외로움과 단절감이 짙게 느껴져요. 일부러 비스듬하고 불균형한 구도를 사용해, 마치 몰래 찍은 스냅사진처럼 자연스러운 순간을 포착했어요." },
+    { id: "fr7", title: "물랭 드 라 갈레트의 무도회", sub: "르누아르", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Renoir%2C_Pierre-Auguste_-_Dance_at_Le_Moulin_de_la_Galette%2C_1876.jpg/960px-Renoir%2C_Pierre-Auguste_-_Dance_at_Le_Moulin_de_la_Galette%2C_1876.jpg", edu: "피에르 오귀스트 르누아르(1841~1919)가 1876년 파리 몽마르트르의 야외 무도회장을 그린 작품이에요. 르누아르는 실제로 이 장소에 이젤을 들고 나가 사람들과 어울리며 그림을 그렸다고 해요. 나뭇잎 사이로 비치는 햇빛이 사람들의 옷과 얼굴 위에 얼룩덜룩한 무늬를 만드는 모습을 포착했는데, 이는 인상주의가 빛 자체를 그리려 했던 노력을 잘 보여주는 장면이에요." },
+    { id: "fr8", title: "생트빅투아르 산", sub: "세잔", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/00/Paul_C%C3%A9zanne_-_Montagne_Saint-victoire_-_Google_Art_Project.jpg/960px-Paul_C%C3%A9zanne_-_Montagne_Saint-victoire_-_Google_Art_Project.jpg", edu: "폴 세잔(1839~1906)은 프랑스 남부 엑상프로방스 근처의 생트빅투아르 산을 평생 80번 넘게 반복해서 그렸어요. 그는 사물을 하나의 윤곽선이 아니라 색이 칠해진 여러 개의 작은 면으로 보려고 했는데, 이런 생각은 훗날 피카소와 브라크가 입체주의를 만드는 데 직접적인 영향을 주었어요. 그래서 세잔은 '근대 회화의 아버지'라고도 불린답니다." },
+    { id: "fr9", title: "언제 결혼하니", sub: "고갱", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Paul_Gauguin%2C_Nafea_Faa_Ipoipo%3F_1892%2C_oil_on_canvas%2C_101_x_77_cm.jpg/960px-Paul_Gauguin%2C_Nafea_Faa_Ipoipo%3F_1892%2C_oil_on_canvas%2C_101_x_77_cm.jpg", edu: "폴 고갱(1848~1903)은 원래 증권 중개인으로 일하다가 뒤늦게 화가의 길을 걷기 시작했어요. 그는 서양 문명에 지쳐 1891년 태평양의 섬 타히티로 떠났고, 그곳 여성들을 원색의 평평한 색면으로 그렸어요. 그림 제목은 타히티 말로 '언제 결혼하니?'라는 뜻인데, 서양의 전통적인 원근법이나 명암 표현에서 벗어난 이 자유로운 화풍은 2015년 한 개인 소장가에게 당시 기준 역대 최고가로 팔리기도 했어요." },
+  ],
+  it: [
+    { id: "it1", title: "모나리자", sub: "레오나르도 다 빈치", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg/960px-Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg", edu: "레오나르도 다빈치(1452~1519)는 피렌체의 상인 프란체스코 델 조콘도의 부인 리사 게라르디니를 그렸다고 알려져 있어요. 윤곽선을 또렷하게 긋지 않고 연기처럼 겹겹이 흐리게 칠하는 '스푸마토' 기법 덕분에, 입꼬리가 웃는 듯 아닌 듯 신비롭게 보여요. 다빈치는 이 그림을 완성하지 못한 채 평생 곁에 두고 계속 손을 보았다고 하며, 결국 프랑스 왕에게 넘어가 지금은 루브르박물관에 있어요. 1911년에는 도난당했다가 2년 뒤 이탈리아에서 되찾은 사건으로도 유명해요." },
+    { id: "it2", title: "최후의 만찬", sub: "레오나르도 다 빈치", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/48/The_Last_Supper_-_Leonardo_Da_Vinci_-_High_Resolution_32x16.jpg/960px-The_Last_Supper_-_Leonardo_Da_Vinci_-_High_Resolution_32x16.jpg", edu: "레오나르도 다빈치가 1495년부터 밀라노의 한 수도원 식당 벽에 그린 벽화예요. 예수가 '너희 중 한 명이 나를 배신할 것이다'라고 말한 순간, 열두 제자가 저마다 다른 표정과 몸짓으로 놀라는 모습을 그렸어요. 다빈치는 전통적인 프레스코 기법 대신 새로운 재료를 실험적으로 썼는데, 이 때문에 완성 직후부터 물감이 떨어져 나가기 시작해 지금까지도 여러 차례 복원 작업을 거쳤어요." },
+    { id: "it3", title: "아테네 학당", sub: "라파엘로", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg/960px-%22The_School_of_Athens%22_by_Raffaello_Sanzio_da_Urbino.jpg", edu: "라파엘로 산치오(1483~1520)가 1509년부터 바티칸 교황의 집무실 벽에 그린 그림이에요. 화면 중앙에서 손가락으로 하늘을 가리키는 플라톤과, 손바닥을 땅으로 향한 아리스토텔레스를 비롯해 고대의 철학자·수학자 50여 명을 한자리에 모았어요. 재미있게도 플라톤의 얼굴은 라파엘로가 존경하던 레오나르도 다빈치를, 헤라클레이토스는 라이벌이었던 미켈란젤로를 모델로 그렸다는 이야기가 전해져요." },
+    { id: "it4", title: "시스티나 성당 천장화", sub: "미켈란젤로", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Sistine_Chapel_ceiling_02_%28brightened%29.jpg/960px-Sistine_Chapel_ceiling_02_%28brightened%29.jpg", edu: "미켈란젤로 부오나로티(1475~1564)는 원래 자신을 조각가라 여겼고 그림은 전문이 아니라며 이 일을 맡기 싫어했다고 해요. 하지만 교황 율리오 2세의 강력한 요청으로 1508년부터 4년간 천장에 매단 비계 위에 누운 자세로 혼자 그림을 그렸어요. 천지창조를 비롯한 성경 이야기 속 수백 명의 인물을 담았는데, 이 작업으로 목과 눈에 탈이 나 한동안 고개를 들지 못했다는 이야기도 전해져요." },
+    { id: "it5", title: "비너스의 탄생", sub: "보티첼리", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg/960px-Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg", edu: "산드로 보티첼리(1445~1510)가 피렌체의 실권자였던 메디치 가문을 위해 그린 작품으로 추정돼요. 바다 거품에서 태어난 사랑과 미의 여신 비너스가 조개껍데기를 타고 해안에 도착하는 순간을 그렸어요. 당시로서는 드물게 종교적인 인물이 아니라 그리스 신화 속 나체 여신을 당당하게 그렸다는 점에서 르네상스 인문주의 정신을 보여주는 상징적인 작품이에요." },
+    { id: "it6", title: "우르비노의 비너스", sub: "티치아노", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Tiziano_-_Venere_di_Urbino_-_Google_Art_Project.jpg/960px-Tiziano_-_Venere_di_Urbino_-_Google_Art_Project.jpg", edu: "티치아노 베첼리오(1488?~1576)가 1538년 그린 작품으로, 우르비노 공작이 자신의 어린 신부에게 '좋은 아내가 되는 법'을 보여 주기 위해 주문했다는 이야기가 전해져요. 비스듬히 누운 여성의 당당하고 편안한 자세는 이후 수백 년간 서양 회화의 누드화 전통에 큰 영향을 미쳤어요. 마네의 올랭피아도 이 작품의 구도를 그대로 참고해서 그려졌답니다." },
+    { id: "it7", title: "홀로페르네스의 목을 베는 유디트", sub: "카라바조", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/df/Caravaggio_-_Giuditta_e_Oloferne_%28ca._1599%29.jpg/960px-Caravaggio_-_Giuditta_e_Oloferne_%28ca._1599%29.jpg", edu: "카라바조(1571~1610)는 거친 성격 때문에 살인 사건에 휘말려 도망 다니는 삶을 살았던 파란만장한 화가예요. 이 그림은 성경 속 과부 유디트가 적장 홀로페르네스를 술에 취하게 한 뒤 목을 베어 마을을 구하는 장면을 담았어요. 한쪽에서만 강하게 쏟아지는 빛과 짙은 어둠을 극적으로 대비시킨 키아로스쿠로 기법 덕분에, 마치 연극의 한 장면처럼 긴장감이 느껴져요." },
+    { id: "it8", title: "성 마태오의 소명", sub: "카라바조", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg/960px-Caravaggio_%E2%80%94_The_Calling_of_Saint_Matthew.jpg", edu: "카라바조가 1599~1600년 로마의 한 성당 벽에 그린 작품이에요. 세금 걷는 일을 하던 마태오가 동료들과 탁자에 둘러앉아 있는데, 예수가 들어와 손가락으로 그를 가리키며 '나를 따르라'고 부르는 순간을 그렸어요. 어두운 방 안으로 위쪽에서 한 줄기 빛이 쏟아져 들어오는 연출이 마치 마태오의 마음에 비치는 깨달음의 빛처럼 느껴지도록 설계되었어요." },
+    { id: "it10", title: "비너스와 마르스", sub: "보티첼리", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Venus_and_Mars_National_Gallery.jpg/960px-Venus_and_Mars_National_Gallery.jpg", edu: "산드로 보티첼리가 그린 이 작품은 사랑의 여신 비너스가 깨어 있는 동안, 전쟁의 신 마르스가 지쳐 잠들어 있는 모습을 보여줘요. 작은 사티로스(반인반수 요정)들이 마르스의 창을 가지고 장난치는 모습까지 더해져, '사랑이 전쟁을 잠재운다'는 르네상스 인문주의의 메시지를 유쾌하게 표현했어요." },
+  ],
+  es: [
+    { id: "es1", title: "시녀들(라스 메니나스)", sub: "벨라스케스", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg/960px-Las_Meninas%2C_by_Diego_Vel%C3%A1zquez%2C_from_Prado_in_Google_Earth.jpg", edu: "디에고 벨라스케스(1599~1660)는 스페인 왕 펠리페 4세의 궁정 화가였어요. 이 그림에는 어린 공주 마르가리타와 시녀들, 그리고 캔버스 앞에 선 화가 자신까지 등장하는데, 거울에 비친 모습을 보면 사실은 왕과 왕비의 초상화를 그리고 있었다는 걸 알 수 있어요. '지금 이 그림을 보는 나는 누구의 자리에 있는 걸까?'라는 질문을 던지는 독특한 구도 때문에, 서양 미술사에서 가장 많이 연구된 작품 중 하나로 꼽혀요." },
+    { id: "es2", title: "1808년 5월 3일", sub: "고야", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_thin_black_margin.jpg/960px-El_Tres_de_Mayo%2C_by_Francisco_de_Goya%2C_from_Prado_thin_black_margin.jpg", edu: "프란시스코 고야(1746~1828)가 1814년에 그린 이 작품은 나폴레옹 군대가 스페인 민간인들을 총살한 실제 사건을 담았어요. 흰옷을 입고 두 팔을 벌린 남자의 모습이 마치 십자가에 못 박힌 예수처럼 보이도록 그려, 처형당하는 이들의 억울함과 비극을 강조했어요. 영웅적인 전쟁 장면 대신 전쟁의 잔혹함을 있는 그대로 고발한 최초의 근대적 반전화로 평가받아요." },
+    { id: "es3", title: "자식을 삼키는 사투르누스", sub: "고야", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg/960px-Francisco_de_Goya%2C_Saturno_devorando_a_su_hijo_%281819-1823%29.jpg", edu: "프란시스코 고야가 말년에 청력을 잃고 큰 병을 앓으며, 자신의 집 벽에 직접 그린 '검은 그림' 연작 중 하나예요. 그리스·로마 신화 속 사투르누스(크로노스)가 '자식에게 왕위를 빼앗길 것'이라는 예언을 듣고 자기 아이를 잡아먹는 끔찍한 장면을 그렸어요. 전시를 위해서가 아니라 고야 자신의 내면에 가득했던 공포와 절망을 쏟아낸 그림이라, 더욱 강렬하게 다가와요." },
+    { id: "es4", title: "옷을 벗은 마하", sub: "고야", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4c/Goya_Maja_naga2.jpg/960px-Goya_Maja_naga2.jpg", edu: "프란시스코 고야가 그린 이 작품은 그리스 신화 속 여신이 아니라 실제 스페인 여성을 모델로 한 누드화예요. 당시 가톨릭 교회가 엄격히 금지하던 일반 여성의 누드를 당당한 시선으로 그렸다는 이유로, 고야는 종교재판에 회부되기까지 했어요. 같은 자세, 같은 배경에 옷을 입은 버전도 함께 그려졌는데, 두 그림을 나란히 걸어 두었다는 재미있는 이야기도 전해져요." },
+    { id: "es5", title: "오르가스 백작의 매장", sub: "엘 그레코", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/El_Greco_-_The_Burial_of_the_Count_of_Orgaz.JPG/960px-El_Greco_-_The_Burial_of_the_Count_of_Orgaz.JPG", edu: "엘 그레코(1541~1614)는 그리스 출신으로 본명이 도메니코스 테오토코풀로스였지만, 스페인에 정착한 뒤 '그리스인'이라는 뜻의 '엘 그레코'로 불렸어요. 이 그림은 14세기 전설적인 선행을 베푼 오르가스 백작이 죽자, 성 스테파노와 성 아우구스티누스가 하늘에서 내려와 직접 그의 장례를 치러 주었다는 이야기를 담았어요. 화면 아래는 현실의 장례식을, 위쪽은 천국의 모습을 그려 두 세계를 한 화폭에 담은 것이 독특해요." },
+    { id: "es6", title: "톨레도 전경", sub: "엘 그레코", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/El_Greco_View_of_Toledo.jpg/960px-El_Greco_View_of_Toledo.jpg", edu: "엘 그레코가 자신이 평생을 보낸 도시 톨레도를 그린 거의 유일한 순수 풍경화예요. 실제로는 맑은 날이 많은 톨레도를, 폭풍이 몰아칠 듯한 어둡고 긴장감 넘치는 하늘 아래로 그려서 현실보다 훨씬 신비롭고 극적인 분위기를 만들어냈어요. 건물의 위치도 실제와 다르게 배치했는데, 사실 그대로 그리기보다 감정과 분위기를 표현하는 데 집중했기 때문이에요." },
+  ],
+  nl: [
+    { id: "nl1", title: "야경", sub: "렘브란트", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3a/La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg/960px-La_ronda_de_noche%2C_por_Rembrandt_van_Rijn.jpg", edu: "렘브란트 판 레인(1606~1669)이 1642년 그린 이 작품은 원래 제목이 '프란스 반닝 코크 대장의 민병대'였어요. 오랜 세월 그림 위에 쌓인 때 때문에 어두워 보여 '야경'이라는 별명이 붙었는데, 실제로는 대낮 장면이라는 사실이 나중에 복원 과정에서 밝혀졌답니다. 보통 단체 초상화는 모든 사람을 같은 크기로 나란히 그렸지만, 렘브란트는 특정 인물에게만 강한 빛을 비추고 나머지는 그림자 속에 두어 역동적인 장면처럼 연출했어요. 이 파격적인 시도 때문에 그림을 주문했던 일부 민병대원들이 불만을 품었다는 이야기도 전해져요." },
+    { id: "nl2", title: "툴프 박사의 해부학 강의", sub: "렘브란트", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4d/Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg/960px-Rembrandt_-_The_Anatomy_Lesson_of_Dr_Nicolaes_Tulp.jpg", edu: "렘브란트가 겨우 26세였던 1632년에 그린 작품으로, 이 그림 덕분에 암스테르담에서 단숨에 유명해졌어요. 외과의사 조합의 주문을 받아, 툴프 박사가 시신의 팔 근육을 해부하며 동료 의사들에게 강의하는 장면을 그렸어요. 듣는 사람들마다 표정과 자세가 다 달라서, 마치 실제로 그 자리에 함께 있는 듯한 생생함이 느껴져요." },
+    { id: "nl3", title: "진주 귀걸이를 한 소녀", sub: "베르메르", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0f/1665_Girl_with_a_Pearl_Earring.jpg/960px-1665_Girl_with_a_Pearl_Earring.jpg", edu: "요하네스 베르메르(1632~1675)는 네덜란드 델프트에서 평생을 보낸 화가로, 살아있는 동안에는 크게 유명하지 않았어요. 이 그림은 특정 인물의 정식 초상화가 아니라, 이국적인 터번을 두르고 상상 속 의상을 입은 인물을 그린 '트로니'라는 당시 네덜란드의 독특한 그림 장르예요. 어두운 배경 속에서 살짝 벌어진 입술과 영롱한 진주 귀걸이만으로 시선을 사로잡아 '북유럽의 모나리자'라는 별명을 얻었어요." },
+    { id: "nl4", title: "우유를 따르는 여인", sub: "베르메르", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.png/960px-Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.png", edu: "요하네스 베르메르가 그린 이 작품은 하녀가 빵과 우유로 조용히 식사를 준비하는, 아주 평범한 순간을 그렸어요. 베르메르는 당시 아주 비쌌던 안료인 울트라마린(청금석에서 얻은 파란색)을 여인의 옷에 아낌없이 사용했는데, 이는 평범한 하녀의 노동을 마치 성스러운 의식처럼 품위 있게 표현하려 했기 때문이라는 해석이 많아요." },
+    { id: "nl5", title: "델프트 풍경", sub: "베르메르", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a2/Vermeer-view-of-delft.jpg/960px-Vermeer-view-of-delft.jpg", edu: "요하네스 베르메르가 자신이 살던 도시 델프트를 강 건너에서 바라보며 그린 작품이에요. 구름 사이로 비치는 햇빛이 건물 지붕과 수면 위에 서로 다른 밝기로 떨어지는 모습을 섬세하게 표현했어요. 소설가 마르셀 프루스트가 이 그림을 '세상에서 가장 아름다운 그림'이라 극찬한 것으로도 유명해요." },
+    { id: "nl6", title: "해바라기", sub: "반 고흐", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/46/Vincent_Willem_van_Gogh_127.jpg/960px-Vincent_Willem_van_Gogh_127.jpg", edu: "빈센트 반 고흐(1853~1890)는 프랑스 아를에서 함께 지내기로 한 동료 화가 폴 고갱을 맞이하기 위해, 그의 방을 꾸밀 해바라기 그림 여러 점을 그렸어요. 노란색을 유난히 좋아했던 고흐는 한 가지 색의 짙고 옅은 농도만으로도 꽃잎의 질감과 생명력을 표현할 수 있다는 걸 보여주고 싶어 했어요. 안타깝게도 고갱과의 공동생활은 다툼 끝에 두 달 만에 끝나고 말았어요." },
+    { id: "nl7", title: "쾌락의 정원", sub: "히에로니무스 보스", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/96/The_Garden_of_earthly_delights.jpg/960px-The_Garden_of_earthly_delights.jpg", edu: "히에로니무스 보스(1450?~1516)는 수수께끼 같은 상상의 그림을 그린 네덜란드 화가예요. 세 폭으로 이루어진 이 작품은 왼쪽에 에덴동산(천국), 가운데에 쾌락에 빠진 인간들, 오른쪽에 끔찍한 지옥을 그려 '죄를 지으면 어떻게 되는가'를 경고하는 이야기로 해석돼요. 500년도 더 된 작품인데도 기이하고 환상적인 상상력이 지금 봐도 놀라워요." },
+    { id: "nl8", title: "바벨탑", sub: "브뤼헐", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project_-_edited.jpg/960px-Pieter_Bruegel_the_Elder_-_The_Tower_of_Babel_%28Vienna%29_-_Google_Art_Project_-_edited.jpg", edu: "피터르 브뤼헐(대, 1525?~1569)은 성경에 나오는 바벨탑 이야기를 그렸어요. 사람들이 하늘에 닿으려고 거대한 탑을 쌓자 신이 노하여 서로 다른 언어를 쓰게 만들어 탑을 완성하지 못하게 했다는 이야기예요. 브뤼헐은 탑 구석구석에서 일하는 수많은 인부와 복잡한 건축 구조까지 세밀하게 그려 넣어, 인간의 오만함을 장엄하면서도 은근히 풍자했어요." },
+    { id: "nl9", title: "아이들의 놀이", sub: "브뤼헐", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Pieter_Bruegel_the_Elder_-_Children%E2%80%99s_Games_-_Google_Art_Project.jpg/960px-Pieter_Bruegel_the_Elder_-_Children%E2%80%99s_Games_-_Google_Art_Project.jpg", edu: "피터르 브뤼헐(대)이 1560년에 그린 이 작품에는 자그마치 230여 명의 아이들이 80가지가 넘는 다양한 놀이를 즐기는 모습이 담겨 있어요. 굴렁쇠 굴리기, 목마 타기, 물구나무서기 등 지금 아이들도 할 법한 놀이부터 지금은 사라진 옛날 놀이까지 한눈에 볼 수 있어, 16세기 유럽 아이들의 생활을 보여주는 귀중한 기록이기도 해요." },
+    { id: "nl-starry", title: "별이 빛나는 밤", sub: "반 고흐", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg/960px-Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", edu: "빈센트 반 고흐가 1889년, 정신적으로 힘든 시기에 요양원에 머물며 그린 작품이에요. 고흐는 물감을 캔버스에 두껍게 쌓아 올리는 임파스토 기법으로 하늘을 그렸는데, 붓자국 하나하나가 마치 소용돌이치듯 움직여서 밤하늘이 살아 움직이는 것처럼 보여요. 고흐가 살아있을 때는 그림이 거의 팔리지 않았지만, 지금은 전 세계에서 가장 사랑받는 그림 중 하나가 되었어요." },
+  ],
+  gb: [
+    { id: "gb1", title: "전함 테메레르", sub: "터너", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/30/The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg/960px-The_Fighting_Temeraire%2C_JMW_Turner%2C_National_Gallery.jpg", edu: "윌리엄 터너(1775~1851)는 빛과 색채의 표현에서 인상주의를 앞서갔다고 평가받는 영국 화가예요. 이 그림은 트라팔가르 해전에서 활약했던 낡은 범선 테메레르 호가, 이제는 작은 증기 예인선에 끌려 해체장으로 향하는 모습을 그렸어요. 노을이 지는 하늘을 배경으로, 돛을 단 옛 영웅과 검은 연기를 뿜는 새로운 기계 문명을 대비시켜 한 시대가 저물고 있음을 뭉클하게 표현했어요. 2005년 영국인들이 뽑은 '가장 위대한 영국 그림' 1위에 오르기도 했어요." },
+    { id: "gb2", title: "비, 증기, 그리고 속도", sub: "터너", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/35/Rain_Steam_and_Speed_the_Great_Western_Railway.jpg/960px-Rain_Steam_and_Speed_the_Great_Western_Railway.jpg", edu: "윌리엄 터너가 1844년 그린 이 그림은 비바람을 뚫고 다리 위를 질주하는 증기 기관차를 그렸어요. 터너는 실제로 기차 창밖으로 머리를 내밀고 빗속의 속도감을 직접 느껴본 뒤 이 그림을 그렸다는 일화가 전해져요. 형태를 또렷하게 그리지 않고 색과 빛이 흐려지고 뒤섞이게 표현해, 산업혁명이 가져온 전에 없던 속도감을 인상적으로 담아냈어요." },
+    { id: "gb3", title: "건초 마차", sub: "컨스터블", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5e/John_Constable_-_The_Hay_Wain_%281821%29.jpg/960px-John_Constable_-_The_Hay_Wain_%281821%29.jpg", edu: "존 컨스터블(1776~1837)은 화려한 역사화나 초상화 대신, 자신의 고향인 잉글랜드 서퍽 지방의 평범한 농촌 풍경을 즐겨 그렸어요. 이 작품은 건초를 실은 마차가 개울을 건너는 조용한 순간을 그렸는데, 당시 영국에서는 큰 반응을 얻지 못했지만 프랑스 파리의 전시회에서 먼저 극찬을 받았어요. 자연을 있는 그대로, 과장 없이 사랑스럽게 담아낸 이 그림은 이후 영국다움을 상징하는 풍경화로 자리 잡았어요." },
+    { id: "gb4", title: "블루 보이", sub: "게인즈버러", url: "https://upload.wikimedia.org/wikipedia/commons/b/b6/The_Blue_Boy.jpg", edu: "토마스 게인즈버러(1727~1788)가 그린 이 소년의 초상화는 당시 유행과 반대로 그려졌다는 점에서 흥미로워요. 라이벌 화가였던 조슈아 레이놀즈가 '그림에서 파란색을 중심에 두면 안 된다'고 주장했는데, 게인즈버러가 일부러 전신을 푸른 실크 옷으로 감싼 소년을 그려 그 이론이 틀렸음을 보여주려 했다는 이야기가 전해져요(확인 필요: 일화의 진위 여부는 분명하지 않음)." },
+    { id: "gb5", title: "결혼 풍속도", sub: "호가스", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/Marriage_A-la-Mode_1%2C_The_Marriage_Settlement_-_William_Hogarth.jpg/960px-Marriage_A-la-Mode_1%2C_The_Marriage_Settlement_-_William_Hogarth.jpg", edu: "윌리엄 호가스(1697~1764)는 그림으로 사회를 풍자하는 데 뛰어났던 화가예요. '결혼 풍속도'는 돈 때문에 어울리지 않는 두 집안이 정략결혼을 하면서 벌어지는 비극을 여섯 장면의 연속 그림으로 보여줘요. 이 작품은 그중 첫 장면으로, 가난한 귀족과 부유한 상인이 자녀들의 결혼 조건을 흥정하는 모습을 날카롭게 꼬집었어요." },
+    { id: "gb7", title: "샬롯의 여인", sub: "워터하우스", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/70/John_William_Waterhouse_The_Lady_of_Shalott.jpg/960px-John_William_Waterhouse_The_Lady_of_Shalott.jpg", edu: "존 윌리엄 워터하우스(1849~1917)는 신화와 문학 속 여성들을 아름답고 신비롭게 그린 영국 화가예요. 이 작품은 시인 알프레드 테니슨의 시를 바탕으로, 탑에 갇혀 세상을 거울로만 봐야 했던 '샬롯의 여인'이 저주를 무릅쓰고 직접 세상을 보기로 결심한 순간을 그렸어요. 작은 배를 타고 강을 따라 내려가며 자신의 운명을 받아들이는 표정이 애잔하게 느껴져요." },
+    { id: "gb8", title: "뉴턴", sub: "블레이크", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/Newton-WilliamBlake.jpg/960px-Newton-WilliamBlake.jpg", edu: "윌리엄 블레이크(1757~1827)는 화가이자 시인으로, 눈에 보이는 세상 너머의 영적인 세계를 그리는 독특한 화풍을 가졌어요. 이 작품은 과학자 아이작 뉴턴을 그렸지만, 실제 뉴턴을 찬양하기보다는 오직 이성과 계산만으로 세상을 재려 하는 태도를 은근히 비판한 그림이라는 해석이 많아요. 블레이크는 상상력과 영성을 과학적 합리주의보다 더 중요하게 여겼답니다." },
+    { id: "gb9", title: "푸른 리기산, 일출", sub: "터너", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/db/Blue_Rigi_painting.jpg/960px-Blue_Rigi_painting.jpg", edu: "윌리엄 터너가 말년인 1842년, 스위스를 여행하며 그린 수채화예요. 리기산은 터너가 반복해서 그린 산인데, 이 작품은 그중에서도 가장 완성도가 높아 '최고의 수채화'로 꼽혀요. 윤곽선을 거의 쓰지 않고 오직 물과 색의 농담 변화만으로 안개 낀 호수와 떠오르는 해를 표현한 솜씨가 돋보여요." },
+    { id: "gb10", title: "프로세르피나", sub: "로세티", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Dante_Gabriel_Rossetti_-_Proserpine_-_Google_Art_Project.jpg/960px-Dante_Gabriel_Rossetti_-_Proserpine_-_Google_Art_Project.jpg", edu: "단테이 게이브리얼 로세티(1828~1882)는 '라파엘전파'라는 미술 운동을 이끈 영국 화가예요. 그리스 신화 속 프로세르피나는 지하세계의 신 하데스에게 납치된 뒤, 석류를 먹어버린 탓에 1년 중 일부를 반드시 지하세계에서 보내야 하는 운명을 지니게 됐어요. 로세티는 이 그림의 모델이었던 제인 모리스를 자주 그렸는데, 두 사람의 복잡한 관계가 이 그림의 우울한 분위기에 담겨 있다는 해석도 있어요." },
+  ],
+};
+
+// ---------- 오리지널 캐릭터 (실제 애니메이션/게임 캐릭터는 저작권 문제로 사용할 수 없어,
+// 같은 '귀여운 마스코트' 느낌으로 직접 그린 오리지널 캐릭터입니다) ----------
+function svgToDataUrl(svg) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+const CHARACTER_SVGS = {
+  cat: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#ffffff"/>
+    <polygon points="80,110 110,55 132,120" fill="#fbe7c6"/>
+    <polygon points="220,110 190,55 168,120" fill="#fbe7c6"/>
+    <polygon points="88,104 108,76 118,114" fill="#f6c98f"/>
+    <polygon points="212,104 192,76 182,114" fill="#f6c98f"/>
+    <ellipse cx="150" cy="195" rx="95" ry="82" fill="#fbe7c6"/>
+    <circle cx="112" cy="188" r="24" fill="#ffffff"/>
+    <circle cx="188" cy="188" r="24" fill="#ffffff"/>
+    <circle cx="116" cy="191" r="10" fill="#3a3a3a"/>
+    <circle cx="184" cy="191" r="10" fill="#3a3a3a"/>
+    <ellipse cx="150" cy="215" rx="10" ry="7" fill="#f28ba8"/>
+    <circle cx="92" cy="222" r="15" fill="#fcd3df"/>
+    <circle cx="208" cy="222" r="15" fill="#fcd3df"/>
+    <path d="M150 218 q-18 10 -36 4" stroke="#3a3a3a" stroke-width="3" fill="none"/>
+    <path d="M150 218 q18 10 36 4" stroke="#3a3a3a" stroke-width="3" fill="none"/>
+  </svg>`,
+  robot: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#ffffff"/>
+    <rect x="40" y="135" width="36" height="85" rx="16" fill="#9ec9ec"/>
+    <rect x="224" y="135" width="36" height="85" rx="16" fill="#9ec9ec"/>
+    <rect x="70" y="90" width="160" height="150" rx="32" fill="#bfe3ff"/>
+    <rect x="96" y="120" width="108" height="70" rx="18" fill="#ffffff"/>
+    <circle cx="130" cy="155" r="15" fill="#2b6fb3"/>
+    <circle cx="170" cy="155" r="15" fill="#2b6fb3"/>
+    <rect x="118" y="183" width="64" height="10" rx="5" fill="#2b6fb3"/>
+    <rect x="140" y="55" width="20" height="40" rx="8" fill="#9ec9ec"/>
+    <circle cx="150" cy="50" r="15" fill="#ffd166"/>
+    <rect x="100" y="245" width="42" height="40" rx="10" fill="#9ec9ec"/>
+    <rect x="158" y="245" width="42" height="40" rx="10" fill="#9ec9ec"/>
+  </svg>`,
+  bunny: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#ffffff"/>
+    <ellipse cx="110" cy="80" rx="23" ry="72" fill="#ffd9e6"/>
+    <ellipse cx="190" cy="80" rx="23" ry="72" fill="#ffd9e6"/>
+    <ellipse cx="110" cy="85" rx="11" ry="52" fill="#ff9ebd"/>
+    <ellipse cx="190" cy="85" rx="11" ry="52" fill="#ff9ebd"/>
+    <ellipse cx="150" cy="205" rx="88" ry="78" fill="#ffd9e6"/>
+    <circle cx="124" cy="198" r="21" fill="#ffffff"/>
+    <circle cx="176" cy="198" r="21" fill="#ffffff"/>
+    <circle cx="128" cy="201" r="9" fill="#3a3a3a"/>
+    <circle cx="172" cy="201" r="9" fill="#3a3a3a"/>
+    <ellipse cx="150" cy="222" rx="9" ry="6" fill="#ff6f91"/>
+    <circle cx="150" cy="152" r="13" fill="#ffd166"/>
+    <circle cx="150" cy="152" r="5" fill="#f2a900"/>
+  </svg>`,
+  penguin: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
+    <rect width="300" height="300" fill="#ffffff"/>
+    <ellipse cx="90" cy="195" rx="19" ry="38" fill="#37474f"/>
+    <ellipse cx="210" cy="195" rx="19" ry="38" fill="#37474f"/>
+    <ellipse cx="150" cy="195" rx="82" ry="92" fill="#37474f"/>
+    <ellipse cx="150" cy="212" rx="50" ry="67" fill="#ffffff"/>
+    <circle cx="128" cy="150" r="15" fill="#ffffff"/>
+    <circle cx="172" cy="150" r="15" fill="#ffffff"/>
+    <circle cx="131" cy="153" r="7" fill="#1b1b1b"/>
+    <circle cx="169" cy="153" r="7" fill="#1b1b1b"/>
+    <polygon points="138,166 162,166 150,182" fill="#ff9f1c"/>
+    <ellipse cx="118" cy="266" rx="17" ry="9" fill="#ff9f1c"/>
+    <ellipse cx="182" cy="266" rx="17" ry="9" fill="#ff9f1c"/>
+  </svg>`
+};
+
+COUNTRIES.push({ code: "character", flag: "🎨", name: "오리지널 캐릭터" });
+ARTWORKS_BY_COUNTRY.character = [
+  { id: "ch1", title: "몽글이", sub: "오리지널 고양이 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.cat), edu: "이 캐릭터는 실제로 존재하는 애니메이션이나 게임 캐릭터가 아니라, 이 수업을 위해 새로 그린 오리지널 캐릭터예요. 저작권이 있는 캐릭터는 허락 없이 가져다 쓸 수 없기 때문에, 비슷한 '귀여운 마스코트' 느낌을 동그라미와 세모 같은 기본 도형만으로 직접 만들어 봤어요. 귀의 삼각형, 얼굴의 원, 볼의 작은 원을 어떻게 배치했는지 살펴보면 여러분도 똑같은 방법으로 나만의 캐릭터를 디자인할 수 있어요." },
+  { id: "ch2", title: "삐용로봇", sub: "오리지널 로봇 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.robot), edu: "네모(사각형)는 '단단하고 기계적인 느낌'을, 동그라미(원)는 '부드럽고 친근한 느낌'을 줘요. 이 로봇 캐릭터는 몸통과 팔다리는 각진 사각형으로, 머리와 눈은 둥글게 그려서 튼튼하지만 무섭지 않은 로봇의 성격을 표현했어요. 안테나 끝의 노란 별은 로봇이 신호를 보내거나 생각할 때 반짝인다고 상상하며 그린 장치예요." },
+  { id: "ch3", title: "방울토끼", sub: "오리지널 토끼 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.bunny), edu: "귀를 길게 그릴수록 캐릭터가 더 어리고 귀여워 보이는 효과가 있어요. 이 캐릭터는 몸통보다 머리를 크게, 귀는 몸 길이만큼 길게 그려서 아기자기한 느낌을 강조했어요. 머리 위의 방울은 토끼가 움직일 때마다 딸랑딸랑 소리가 난다는 설정으로 붙여준 장식이에요." },
+  { id: "ch4", title: "구슬펭귄", sub: "오리지널 펭귄 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.penguin), edu: "검정과 흰색처럼 아주 다른 두 색을 함께 쓰면 캐릭터가 멀리서도 또렷하게 눈에 띄어요. 이 펭귄 캐릭터는 몸 전체는 검정과 흰색으로만 그리고, 부리와 발에만 주황색을 써서 시선이 자연스럽게 얼굴로 모이게 만들었어요. 이렇게 '포인트 컬러'를 한 군데에만 쓰는 건 실제 애니메이션 캐릭터 디자인에서도 자주 쓰이는 방법이에요." }
+];
+
+// ---------- 5개 기준색(앵커) : 빨강/노랑/파랑/흰색/검정 ----------
+// 순수 RGB 원색이 아니라 '물감'에 가까운 색으로 잡아야 혼색 결과가 직관적으로 보임
+const ANCHORS = {
+  red:    [214, 40, 40],
+  yellow: [255, 214, 10],
+  blue:   [20, 95, 180],
+  white:  [255, 255, 255],
+  black:  [25, 25, 25]
+};
+const ANCHOR_KEYS = ["red", "yellow", "blue", "white", "black"];
+
+const COLOR_META = {
+  red:    { name: "빨강", css: "#d9342b", emoji: "🔴" },
+  yellow: { name: "노랑", css: "#f4c20d", emoji: "🟡" },
+  blue:   { name: "파랑", css: "#1265bd", emoji: "🔵" },
+  white:  { name: "흰색", css: "#ffffff", emoji: "⚪" },
+  black:  { name: "검정", css: "#2b2b2b", emoji: "⚫" }
+};
+
+const DOT_TOTAL = 10;
+
+// ---------- 단체 심플렉스(비율 합 = 1, 모두 0 이상) 위로의 사영 ----------
+function projectToSimplex(v) {
+  const n = v.length;
+  const u = v.slice().sort((a, b) => b - a);
+  let cssum = 0;
+  let rho = 0;
+  for (let i = 0; i < n; i++) {
+    cssum += u[i];
+    const t = (cssum - 1) / (i + 1);
+    if (u[i] - t > 0) rho = i;
+  }
+  cssum = 0;
+  for (let i = 0; i <= rho; i++) cssum += u[i];
+  const theta = (cssum - 1) / (rho + 1);
+  return v.map(x => Math.max(x - theta, 0));
+}
+
+// ---------- 목표 RGB(target, 0~255)에 가장 가까운 5색 혼합 비율 찾기 ----------
+function solveMixRatio(target) {
+  const A = ANCHOR_KEYS.map(k => ANCHORS[k].map(c => c / 255));
+  const t = target.map(c => c / 255);
+
+  let w = [0.2, 0.2, 0.2, 0.2, 0.2];
+  const lr = 0.6;
+  const iterations = 400;
+
+  for (let iter = 0; iter < iterations; iter++) {
+    const mixed = [0, 0, 0];
+    for (let i = 0; i < 5; i++) {
+      for (let c = 0; c < 3; c++) mixed[c] += w[i] * A[i][c];
+    }
+    const diff = [mixed[0] - t[0], mixed[1] - t[1], mixed[2] - t[2]];
+
+    const grad = new Array(5).fill(0);
+    for (let i = 0; i < 5; i++) {
+      let g = 0;
+      for (let c = 0; c < 3; c++) g += 2 * diff[c] * A[i][c];
+      grad[i] = g;
+    }
+    for (let i = 0; i < 5; i++) w[i] -= lr * grad[i];
+    w = projectToSimplex(w);
+  }
+
+  const mixedRgb = [0, 0, 0];
+  for (let i = 0; i < 5; i++) {
+    for (let c = 0; c < 3; c++) mixedRgb[c] += w[i] * A[i][c];
+  }
+  return {
+    weights: {
+      red: w[0], yellow: w[1], blue: w[2], white: w[3], black: w[4]
+    },
+    mixedRgb: mixedRgb.map(c => Math.round(Math.min(255, Math.max(0, c * 255))))
+  };
+}
+
+// ---------- 비율(합=1)을 총합 10개 이내의 정수 "점 개수"로 변환 ----------
+// 최대 잔여법(largest remainder method): 비중이 큰 색이 점 개수도 가장 많도록
+// 가중치 내림차순으로 먼저 정렬한 뒤 배분하여 순위가 뒤집히지 않게 한다.
+function weightsToDotCounts(weights) {
+  const entries = ANCHOR_KEYS.map(k => ({ k, w: weights[k] }));
+  entries.sort((a, b) => b.w - a.w);
+
+  const raw = entries.map(e => e.w * DOT_TOTAL);
+  const floor = raw.map(Math.floor);
+  const used = floor.reduce((a, b) => a + b, 0);
+  const remain = DOT_TOTAL - used;
+
+  const remainders = raw.map((r, i) => r - floor[i]);
+  const order = remainders
+    .map((r, i) => i)
+    .sort((a, b) => remainders[b] - remainders[a] || a - b);
+
+  for (let i = 0; i < remain; i++) {
+    floor[order[i % order.length]]++;
+  }
+
+  const result = {};
+  entries.forEach((e, i) => { result[e.k] = floor[i]; });
+  return result;
+}
+
+// ---------- UI 구성 ----------
+const countryTabsEl = document.getElementById("countryTabs");
+const mapBox = document.getElementById("mapBox");
+const mapTitle = document.getElementById("mapTitle");
+const mapPin = document.getElementById("mapPin");
+
+function updateMapPin(code) {
+  const country = COUNTRIES.find(c => c.code === code);
+  const coords = COUNTRY_COORDS[code];
+  if (!coords) {
+    // 캐릭터 카테고리처럼 실제 나라가 없는 경우
+    mapBox.style.display = "none";
+    return;
+  }
+  mapBox.style.display = "block";
+  mapTitle.innerHTML = `🗺️ ${flagHtml(country)} ${country.name} 위치 찾아보기`;
+  const x = ((coords.lon + 180) / 360) * 100;
+  const y = ((90 - coords.lat) / 180) * 100;
+  mapPin.style.left = x + "%";
+  mapPin.style.top = y + "%";
+}
+const paintingTabsEl = document.getElementById("paintingTabs");
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d", { willReadFrequently: true });
+const statusEl = document.getElementById("status");
+const eduBox = document.getElementById("eduBox");
+const readAloudBtn = document.getElementById("readAloudBtn");
+const brushCursor = document.getElementById("brushCursor");
+const emptyNote = document.getElementById("emptyNote");
+const easyView = document.getElementById("easyView");
+const detailView = document.getElementById("detailView");
+const modeEasyBtn = document.getElementById("modeEasyBtn");
+const modeDetailBtn = document.getElementById("modeDetailBtn");
+
+let currentImg = null;
+let currentArt = null;
+let currentMode = "easy";
+let hasResult = false;
+let currentCountry = COUNTRIES[0].code;
+
+// div로 만든 탭도 키보드(Tab/Enter/Space)로 조작할 수 있게 만든다
+function makeKeyboardClickable(el) {
+  el.tabIndex = 0;
+  el.setAttribute("role", "tab");
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      el.click();
+    }
+  });
+}
+
+// 유니코드 국기 이모지는 일부 윈도우/브라우저 글꼴에서 알파벳 두 글자로만 보이는 문제가 있어,
+// 실제 나라에는 국기 그림 파일(flagcdn.com)을 쓰고, 나라가 아닌 카테고리(캐릭터 등)는 이모지를 그대로 쓴다.
+function flagHtml(country) {
+  if (COUNTRY_COORDS[country.code]) {
+    return `<img class="flag-icon" src="https://flagcdn.com/w40/${country.code}.png" alt="${country.name} 국기">`;
+  }
+  return `<span class="flag-emoji">${country.flag}</span>`;
+}
+
+function buildCountryTabs() {
+  COUNTRIES.forEach((country, idx) => {
+    const btn = document.createElement("div");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.innerHTML = `${flagHtml(country)} ${country.name}`;
+    btn.dataset.code = country.code;
+    btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+    makeKeyboardClickable(btn);
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#countryTabs .tab").forEach(t => { t.classList.remove("active"); t.setAttribute("aria-selected", "false"); });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      selectCountry(country.code);
+    });
+    countryTabsEl.appendChild(btn);
+  });
+}
+
+function selectCountry(code) {
+  currentCountry = code;
+  buildPaintingTabs(code);
+  updateMapPin(code);
+  const list = ARTWORKS_BY_COUNTRY[code];
+  if (list && list.length) loadArtwork(list[0]);
+}
+
+function buildPaintingTabs(code) {
+  paintingTabsEl.innerHTML = "";
+  const list = ARTWORKS_BY_COUNTRY[code] || [];
+  list.forEach((art, idx) => {
+    const btn = document.createElement("div");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.textContent = art.title;
+    btn.dataset.id = art.id;
+    btn.setAttribute("aria-selected", idx === 0 ? "true" : "false");
+    makeKeyboardClickable(btn);
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#paintingTabs .tab").forEach(t => { t.classList.remove("active"); t.setAttribute("aria-selected", "false"); });
+      btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
+      loadArtwork(art);
+    });
+    paintingTabsEl.appendChild(btn);
+  });
+}
+
+// ---------- 쉬운말 풀이 사전(용어 설명 툴팁) ----------
+// 특수교육대상자 등 학생이 어려워할 만한 미술 용어에 마우스를 올리면(또는 탭하면) 쉬운 뜻이 보이게 한다
+const GLOSSARY = {
+  "진경산수화": "중국 그림을 흉내 내지 않고, 화가가 직접 본 우리나라의 실제 경치를 그린 산수화예요.",
+  "산수화": "산과 물 같은 자연 풍경을 그린 동양화예요.",
+  "수묵화": "색을 거의 쓰지 않고 먹물의 짙고 옅음만으로 그린 그림이에요.",
+  "풍속화": "그 시대 보통 사람들이 살아가는 모습을 그린 그림이에요.",
+  "자화상": "화가가 자기 자신의 모습을 그린 그림이에요.",
+  "초상화": "어떤 사람의 얼굴과 모습을 그린 그림이에요.",
+  "프레스코": "덜 마른 벽에 물감을 발라 벽과 하나가 되게 그리는 벽화 기법이에요.",
+  "스푸마토": "윤곽선을 안개처럼 부드럽게 흐려서 신비롭게 보이게 하는 기법이에요.",
+  "키아로스쿠로": "밝은 부분과 어두운 부분을 강하게 대비시켜 입체감을 주는 명암 기법이에요.",
+  "테네브리즘": "배경을 아주 짙은 어둠으로 깔고 인물만 강한 빛으로 비추는 극적인 명암 기법이에요.",
+  "임파스토": "물감을 붓으로 두껍게 쌓아 올려서 울퉁불퉁한 질감을 만드는 기법이에요.",
+  "점묘법": "색을 섞지 않고 작은 점을 무수히 찍어서 멀리서 보면 색이 섞여 보이게 그리는 기법이에요.",
+  "르네상스": "14~16세기 유럽에서 고대 그리스·로마 문화를 다시 살려내려 했던 문화·예술 운동이에요.",
+  "바로크": "17세기 유럽에서 유행한, 화려하고 극적인 느낌을 주는 미술 양식이에요.",
+  "로코코": "18세기 유럽에서 유행한, 섬세하고 화려한 장식이 많은 미술 양식이에요.",
+  "인상주의": "눈에 보이는 순간적인 빛과 색의 느낌을 빠르게 포착하려 한 19세기 프랑스의 미술 사조예요.",
+  "신고전주의": "고대 그리스·로마의 반듯하고 차분한 양식을 본받으려 한 미술 사조예요.",
+  "우키요에": "일본 에도시대에 유행한, 나무판에 새겨 찍어낸 그림(목판화)이에요.",
+  "콘도티에레": "이탈리아 르네상스 시기에 돈을 받고 전쟁에 나가 싸우던 용병 대장을 가리키는 말이에요.",
+  "국보": "우리나라에서 가장 중요하다고 나라가 지정한 문화유산이에요.",
+  "보물": "국보 다음으로 중요하다고 나라가 지정한 문화유산이에요.",
+  "두루마리": "종이나 비단을 길게 이어 둘둘 말아서 보관하는 형태의 그림이에요.",
+  "병풍": "그림을 그린 여러 폭을 이어 붙여 접었다 펼 수 있게 만든, 방 안에 세워 두는 가리개예요.",
+  "조복": "신하가 임금을 만나는 공식 자리에서 입던 예복이에요.",
+  "알레고리": "어떤 생각이나 가치를(예: 자유, 사랑) 사람이나 사물에 빗대어 표현하는 방법이에요.",
+  "뮤즈": "그리스 신화에서 시·음악·미술에 영감을 준다고 여겨진 여신이에요.",
+  "트롱프뢰유": "진짜처럼 보이도록 착시를 이용해 그리는 기법이에요.",
+  "다빈치": "레오나르도 다 빈치. 모나리자, 최후의 만찬을 그린 이탈리아 르네상스의 대표 화가예요.",
+  "에칭": "금속판을 산으로 부식시켜 새긴 뒤 찍어내는 판화 기법이에요."
+};
+
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+const GLOSSARY_REGEX = new RegExp(
+  Object.keys(GLOSSARY).sort((a, b) => b.length - a.length).map(escapeRegExp).join("|"),
+  "g"
+);
+
+function applyGlossary(text) {
+  return text.replace(GLOSSARY_REGEX, (match) => {
+    const def = GLOSSARY[match].replace(/"/g, "&quot;");
+    return `<span class="glossary-term" tabindex="0" title="${def}">${match}</span>`;
+  });
+}
+
+function renderEduBox(art) {
+  if (!art.edu) {
+    eduBox.style.display = "none";
+    eduBox.innerHTML = "";
+    return;
+  }
+  eduBox.innerHTML = `<div class="edu-title">📖 선생님이 들려주는 이야기</div>${applyGlossary(art.edu)}`;
+  eduBox.style.display = "block";
+}
+
+function loadArtwork(art) {
+  currentArt = art;
+  statusEl.textContent = `"${art.title}" 이미지를 불러오는 중...`;
+  resetResult();
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => {
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    ctx.drawImage(img, 0, 0);
+    currentImg = img;
+    const countryForFlag = COUNTRIES.find(c => c.code === currentCountry);
+    statusEl.innerHTML = `${countryForFlag ? flagHtml(countryForFlag) : ""} ${art.title} — ${art.sub} · 그림을 클릭해 색을 추출해 보세요.`;
+    renderEduBox(art);
+    generateOutline(img);
+  };
+  img.onerror = () => {
+    statusEl.textContent = `이미지를 불러오지 못했습니다. (네트워크 또는 CORS 문제) — ${art.url}`;
+  };
+  img.src = art.url;
+}
+
+function resetResult() {
+  hasResult = false;
+  emptyNote.style.display = "block";
+  easyView.style.display = "none";
+  detailView.style.display = "none";
+}
+
+function applyModeVisibility() {
+  modeEasyBtn.classList.toggle("active", currentMode === "easy");
+  modeDetailBtn.classList.toggle("active", currentMode === "detail");
+  if (!hasResult) {
+    easyView.style.display = "none";
+    detailView.style.display = "none";
+    return;
+  }
+  easyView.style.display = currentMode === "easy" ? "block" : "none";
+  detailView.style.display = currentMode === "detail" ? "block" : "none";
+}
+
+function setMode(mode) {
+  currentMode = mode;
+  applyModeVisibility();
+}
+
+modeEasyBtn.addEventListener("click", () => setMode("easy"));
+modeDetailBtn.addEventListener("click", () => setMode("detail"));
+
+function showResult(rgb) {
+  hasResult = true;
+  emptyNote.style.display = "none";
+
+  const { weights, mixedRgb } = solveMixRatio(rgb);
+
+  renderEasy(rgb, weights);
+  renderDetail(rgb, mixedRgb, weights);
+  applyModeVisibility();
+}
+
+function renderEasy(rgb, weights) {
+  document.getElementById("bigSwatch").style.background = `rgb(${rgb.join(",")})`;
+
+  const counts = weightsToDotCounts(weights);
+  const order = ANCHOR_KEYS.slice().sort((a, b) => weights[b] - weights[a]);
+
+  const dotArea = document.getElementById("dotArea");
+  const stepList = document.getElementById("stepList");
+  dotArea.innerHTML = "";
+  stepList.innerHTML = "";
+
+  let stepNum = 1;
+  order.forEach(k => {
+    const n = counts[k];
+    if (n <= 0) return;
+    const meta = COLOR_META[k];
+
+    // 점 시각화
+    const row = document.createElement("div");
+    row.className = "dot-row";
+
+    const nameEl = document.createElement("span");
+    nameEl.className = "color-name";
+    nameEl.textContent = meta.name;
+    row.appendChild(nameEl);
+
+    const group = document.createElement("span");
+    group.className = "dot-group";
+    for (let i = 0; i < n; i++) {
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.style.background = meta.css;
+      if (k === "white") dot.style.borderColor = "#999";
+      group.appendChild(dot);
+    }
+    row.appendChild(group);
+
+    const countEl = document.createElement("span");
+    countEl.className = "dot-count";
+    countEl.textContent = `(${n}개)`;
+    row.appendChild(countEl);
+
+    dotArea.appendChild(row);
+
+    // 단계별 문장
+    const li = document.createElement("li");
+    const stepNumEl = document.createElement("span");
+    stepNumEl.className = "step-num";
+    stepNumEl.textContent = stepNum;
+    li.appendChild(stepNumEl);
+    const textEl = document.createElement("span");
+    textEl.textContent = `${meta.name} 물감을 ${n}번 짜세요. ${meta.emoji.repeat(n)}`;
+    li.appendChild(textEl);
+    stepList.appendChild(li);
+
+    stepNum++;
+  });
+}
+
+function renderDetail(rgb, mixedRgb, weights) {
+  document.getElementById("swatchOriginal").style.background = `rgb(${rgb.join(",")})`;
+  document.getElementById("rgbOriginal").textContent = `R ${rgb[0]}, G ${rgb[1]}, B ${rgb[2]}`;
+
+  document.getElementById("swatchMixed").style.background = `rgb(${mixedRgb.join(",")})`;
+  document.getElementById("rgbMixed").textContent = `R ${mixedRgb[0]}, G ${mixedRgb[1]}, B ${mixedRgb[2]}`;
+
+  const pct = {};
+  ANCHOR_KEYS.forEach(k => pct[k] = Math.round(weights[k] * 100));
+
+  setBar("Red", pct.red);
+  setBar("Yellow", pct.yellow);
+  setBar("Blue", pct.blue);
+  setBar("White", pct.white);
+  setBar("Black", pct.black);
+}
+
+function setBar(name, pct) {
+  document.getElementById("bar" + name).style.width = pct + "%";
+  document.getElementById("pct" + name).textContent = pct + "%";
+}
+
+canvas.addEventListener("mousemove", (e) => {
+  brushCursor.style.display = "block";
+  brushCursor.style.left = e.clientX + "px";
+  brushCursor.style.top = e.clientY + "px";
+});
+canvas.addEventListener("mouseleave", () => {
+  brushCursor.style.display = "none";
+});
+
+canvas.addEventListener("click", (e) => {
+  if (!currentImg) return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const x = Math.floor((e.clientX - rect.left) * scaleX);
+  const y = Math.floor((e.clientY - rect.top) * scaleY);
+
+  try {
+    const data = ctx.getImageData(x, y, 1, 1).data;
+    showResult([data[0], data[1], data[2]]);
+  } catch (err) {
+    statusEl.textContent = "픽셀 색을 읽는 중 오류가 발생했습니다(캔버스가 오염되었을 수 있음): " + err.message;
+  }
+});
+
+buildCountryTabs();
+buildPaintingTabs(currentCountry);
+updateMapPin(currentCountry);
+loadArtwork(ARTWORKS_BY_COUNTRY[currentCountry][0]);
+
+// ---------- 직접 섞어보기 실습 ----------
+const mixCanvas = document.getElementById("mixCanvas");
+const mixCtx = mixCanvas.getContext("2d", { willReadFrequently: true });
+const paintTubesEl = document.getElementById("paintTubes");
+const mixResultSwatch = document.getElementById("mixResultSwatch");
+const clearMixBtn = document.getElementById("clearMixBtn");
+const mixBrushCursor = document.getElementById("mixBrushCursor");
+const coloringCanvas = document.getElementById("coloringCanvas");
+const coloringCtx = coloringCanvas.getContext("2d", { willReadFrequently: true });
+const coloringPaletteEl = document.getElementById("coloringPalette");
+const coloringStatus = document.getElementById("coloringStatus");
+const regenOutlineBtn = document.getElementById("regenOutlineBtn");
+const undoColoringBtn = document.getElementById("undoColoringBtn");
+const coloringBrushCursor = document.getElementById("coloringBrushCursor");
+
+const DAB_POSITIONS = {
+  red:    [110, 70],
+  yellow: [240, 60],
+  blue:   [360, 80],
+  white:  [150, 250],
+  black:  [340, 250]
+};
+
+function initMixCanvas() {
+  // 캔버스 자체는 투명하게 비워 둔다(알파=0). 흰 접시처럼 보이는 것은 CSS 배경일 뿐이라,
+  // 아직 물감을 놓지 않은 영역은 "흰색"이라는 색 재료로 섞이지 않는다.
+  mixCtx.clearRect(0, 0, mixCanvas.width, mixCanvas.height);
+  mixResultSwatch.style.background = "#ffffff";
+}
+initMixCanvas();
+
+function buildPaintTubes() {
+  ANCHOR_KEYS.forEach(k => {
+    const meta = COLOR_META[k];
+    const btn = document.createElement("button");
+    btn.className = "paint-tube";
+    btn.style.background = meta.css;
+    btn.style.color = (k === "yellow" || k === "white") ? "#333" : "#fff";
+    btn.textContent = meta.name;
+    btn.title = `${meta.name} 물감 짜기`;
+    btn.addEventListener("click", () => addDab(k));
+    paintTubesEl.appendChild(btn);
+  });
+}
+
+function addDab(colorKey) {
+  const meta = COLOR_META[colorKey];
+  const base = DAB_POSITIONS[colorKey];
+  const jitter = 16;
+  const x = base[0] + (Math.random() - 0.5) * jitter * 2;
+  const y = base[1] + (Math.random() - 0.5) * jitter * 2;
+
+  mixCtx.beginPath();
+  mixCtx.fillStyle = meta.css;
+  mixCtx.arc(x, y, 18, 0, Math.PI * 2);
+  mixCtx.fill();
+  if (colorKey === "white") {
+    mixCtx.strokeStyle = "#ccc";
+    mixCtx.lineWidth = 1;
+    mixCtx.stroke();
+  }
+  updateMixResult();
+}
+
+function getMixCanvasPos(e) {
+  const rect = mixCanvas.getBoundingClientRect();
+  const scaleX = mixCanvas.width / rect.width;
+  const scaleY = mixCanvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY
+  };
+}
+
+// 투명(알파=0) 픽셀은 "아직 칠해지지 않은 접시"이므로 평균 계산에서 제외한다.
+// 이렇게 해야 학생이 실제로 짠 물감 색끼리만 섞이고, 흰 배경이 섞임에 끼어들지 않는다.
+function averagePaintedPixels(data) {
+  let rSum = 0, gSum = 0, bSum = 0, count = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] === 0) continue; // 투명 = 물감 없음
+    rSum += data[i]; gSum += data[i + 1]; bSum += data[i + 2];
+    count++;
+  }
+  if (count === 0) return null;
+  return [rSum / count, gSum / count, bSum / count];
+}
+
+function brushMixAt(e) {
+  const { x, y } = getMixCanvasPos(e);
+  const brushRadius = 22;
+  const sampleRadius = 30;
+
+  const sx = Math.max(0, Math.round(x - sampleRadius));
+  const sy = Math.max(0, Math.round(y - sampleRadius));
+  const sw = Math.min(mixCanvas.width - sx, sampleRadius * 2);
+  const sh = Math.min(mixCanvas.height - sy, sampleRadius * 2);
+  if (sw <= 0 || sh <= 0) return;
+
+  const data = mixCtx.getImageData(sx, sy, sw, sh).data;
+  const avg = averagePaintedPixels(data);
+  if (!avg) return; // 주변에 물감이 전혀 없으면 아무것도 칠하지 않음(빈 접시는 재료가 아님)
+
+  mixCtx.beginPath();
+  mixCtx.fillStyle = `rgba(${avg[0] | 0}, ${avg[1] | 0}, ${avg[2] | 0}, 0.5)`;
+  mixCtx.arc(x, y, brushRadius, 0, Math.PI * 2);
+  mixCtx.fill();
+
+  updateMixResult();
+}
+
+function updateMixResult() {
+  const data = mixCtx.getImageData(0, 0, mixCanvas.width, mixCanvas.height).data;
+  const avg = averagePaintedPixels(data);
+  if (!avg) {
+    mixResultSwatch.style.background = "#ffffff";
+    return;
+  }
+  const rounded = avg.map(v => Math.round(v));
+  mixResultSwatch.style.background = `rgb(${rounded.join(",")})`;
+}
+
+let mixing = false;
+mixCanvas.addEventListener("mousedown", (e) => { mixing = true; brushMixAt(e); });
+window.addEventListener("mouseup", () => { mixing = false; });
+mixCanvas.addEventListener("mousemove", (e) => {
+  mixBrushCursor.style.display = "block";
+  mixBrushCursor.style.left = e.clientX + "px";
+  mixBrushCursor.style.top = e.clientY + "px";
+  if (mixing) brushMixAt(e);
+});
+mixCanvas.addEventListener("mouseleave", () => {
+  mixBrushCursor.style.display = "none";
+});
+
+clearMixBtn.addEventListener("click", () => {
+  initMixCanvas();
+});
+
+buildPaintTubes();
+
+// ---------- 명화 도안 색칠하기 ----------
+let selectedFillColor = ANCHORS.red;
+
+function buildColoringPalette() {
+  coloringPaletteEl.innerHTML = "";
+
+  let firstBtn = null;
+  ANCHOR_KEYS.forEach(k => {
+    const meta = COLOR_META[k];
+    const btn = document.createElement("button");
+    btn.className = "color-swatch-btn";
+    btn.style.background = meta.css;
+    btn.style.color = (k === "yellow" || k === "white") ? "#333" : "#fff";
+    btn.textContent = meta.name;
+    btn.addEventListener("click", () => selectColoringColor(ANCHORS[k], btn));
+    coloringPaletteEl.appendChild(btn);
+    if (k === "red") firstBtn = btn;
+  });
+
+  const myColorBtn = document.createElement("button");
+  myColorBtn.className = "color-swatch-btn";
+  myColorBtn.id = "myMixColorBtn";
+  myColorBtn.style.color = "#333";
+  myColorBtn.textContent = "내가 섞은 색";
+  myColorBtn.addEventListener("click", () => {
+    const bg = getComputedStyle(mixResultSwatch).backgroundColor;
+    const rgb = bg.match(/\d+/g).map(Number).slice(0, 3);
+    myColorBtn.style.background = bg;
+    selectColoringColor(rgb, myColorBtn);
+  });
+  coloringPaletteEl.appendChild(myColorBtn);
+
+  selectColoringColor(ANCHORS.red, firstBtn);
+}
+
+function selectColoringColor(rgb, btnEl) {
+  selectedFillColor = rgb;
+  document.querySelectorAll(".color-swatch-btn").forEach(b => b.classList.remove("selected"));
+  if (btnEl) btnEl.classList.add("selected");
+}
+
+// 사진을 흑백 선 그림(도안)으로 바꾸는 간단한 경계선(에지) 검출
+// 가로/세로 1차원 평균(box blur)을 각각 적용하는 분리형 블러 (빠르고 충분히 부드러움)
+// 연결된 선(획) 단위로 묶어서, 픽셀 수가 minSize보다 작은 자잘한 잡음 덩어리는 제거한다
+function removeSmallComponents(edge, w, h, minSize) {
+  const visited = new Uint8Array(w * h);
+  const result = new Uint8Array(w * h);
+  const stack = [];
+  for (let start = 0; start < w * h; start++) {
+    if (!edge[start] || visited[start]) continue;
+    stack.length = 0;
+    stack.push(start);
+    visited[start] = 1;
+    const comp = [start];
+    while (stack.length) {
+      const idx = stack.pop();
+      const x = idx % w, y = (idx / w) | 0;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          if (dx === 0 && dy === 0) continue;
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          const ni = ny * w + nx;
+          if (edge[ni] && !visited[ni]) {
+            visited[ni] = 1;
+            stack.push(ni);
+            comp.push(ni);
+          }
+        }
+      }
+    }
+    if (comp.length >= minSize) {
+      for (const ci of comp) result[ci] = 1;
+    }
+  }
+  return result;
+}
+
+function boxBlur(src, w, h, radius) {
+  const size = radius * 2 + 1;
+  const tmp = new Float32Array(w * h);
+  const out = new Float32Array(w * h);
+
+  for (let y = 0; y < h; y++) {
+    const row = y * w;
+    let sum = 0;
+    for (let x = -radius; x <= radius; x++) sum += src[row + Math.min(w - 1, Math.max(0, x))];
+    for (let x = 0; x < w; x++) {
+      tmp[row + x] = sum / size;
+      const addX = Math.min(w - 1, x + radius + 1), remX = Math.max(0, x - radius);
+      sum += src[row + addX] - src[row + remX];
+    }
+  }
+  for (let x = 0; x < w; x++) {
+    let sum = 0;
+    for (let y = -radius; y <= radius; y++) sum += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+    for (let y = 0; y < h; y++) {
+      out[y * w + x] = sum / size;
+      const addY = Math.min(h - 1, y + radius + 1), remY = Math.max(0, y - radius);
+      sum += tmp[addY * w + x] - tmp[remY * w + x];
+    }
+  }
+  return out;
+}
+
+function generateOutline(img) {
+  coloringStatus.style.display = "block";
+  coloringStatus.textContent = "도안을 만드는 중...";
+  coloringHistory.length = 0;
+
+  const maxDim = 820;
+  const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.max(1, Math.round(img.naturalWidth * scale));
+  const h = Math.max(1, Math.round(img.naturalHeight * scale));
+
+  coloringCanvas.width = w;
+  coloringCanvas.height = h;
+
+  const tmp = document.createElement("canvas");
+  tmp.width = w;
+  tmp.height = h;
+  const tctx = tmp.getContext("2d");
+  tctx.drawImage(img, 0, 0, w, h);
+
+  let src;
+  try {
+    src = tctx.getImageData(0, 0, w, h);
+  } catch (err) {
+    coloringStatus.textContent = "도안을 만들 수 없습니다 (이미지를 불러오는 중 오류).";
+    return;
+  }
+
+  const grayRaw = new Float32Array(w * h);
+  for (let i = 0, p = 0; i < src.data.length; i += 4, p++) {
+    grayRaw[p] = 0.299 * src.data[i] + 0.587 * src.data[i + 1] + 0.114 * src.data[i + 2];
+  }
+  // 0단계: 아주 가벼운 블러 — 사진 노이즈만 살짝 줄인다(작품의 실제 형태선은 그대로 살린다)
+  const gray = boxBlur(grayRaw, w, h, 2);
+
+  // 1단계: Sobel로 경계 강도(magnitude)와 방향(direction) 계산
+  const gxArr = new Float32Array(w * h);
+  const gyArr = new Float32Array(w * h);
+  const magArr = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const tl = gray[i - w - 1], t = gray[i - w], tr = gray[i - w + 1];
+      const l = gray[i - 1], r = gray[i + 1];
+      const bl = gray[i + w - 1], b = gray[i + w], br = gray[i + w + 1];
+      const gx = (tr + 2 * r + br) - (tl + 2 * l + bl);
+      const gy = (bl + 2 * b + br) - (tl + 2 * t + tr);
+      gxArr[i] = gx; gyArr[i] = gy;
+      magArr[i] = Math.sqrt(gx * gx + gy * gy);
+    }
+  }
+
+  // 2단계: 비최대 억제(non-maximum suppression) — 경계 방향에서 가장 강한 픽셀만 남겨 선을 얇게 만든다
+  const nmsMag = new Float32Array(w * h);
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      const i = y * w + x;
+      const mag = magArr[i];
+      if (mag < 15) continue;
+
+      let deg = Math.atan2(gyArr[i], gxArr[i]) * 180 / Math.PI;
+      if (deg < 0) deg += 180;
+
+      let n1, n2;
+      if (deg < 22.5 || deg >= 157.5) {
+        n1 = magArr[i - 1]; n2 = magArr[i + 1];
+      } else if (deg < 67.5) {
+        n1 = magArr[i - w + 1]; n2 = magArr[i + w - 1];
+      } else if (deg < 112.5) {
+        n1 = magArr[i - w]; n2 = magArr[i + w];
+      } else {
+        n1 = magArr[i - w - 1]; n2 = magArr[i + w + 1];
+      }
+
+      if (mag >= n1 && mag >= n2) nmsMag[i] = mag;
+    }
+  }
+
+  // 3단계: 이력 임계값(hysteresis) — 강한 경계에 이어진 약한 경계까지 연결해 선이 끊기지 않게 한다
+  const strongT = 70, weakT = 38;
+  const edge = new Uint8Array(w * h);
+  const queue = [];
+  for (let i = 0; i < w * h; i++) {
+    if (nmsMag[i] >= strongT) { edge[i] = 1; queue.push(i); }
+  }
+  while (queue.length) {
+    const i = queue.pop();
+    const x = i % w, y = (i / w) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+        const ni = ny * w + nx;
+        if (edge[ni]) continue;
+        if (nmsMag[ni] >= weakT) { edge[ni] = 1; queue.push(ni); }
+      }
+    }
+  }
+
+  // 4단계: 작은 잡음 덩어리 제거 — 질감이 많은 사진에서 생기는 짧고 끊어진 점·선 조각들은
+  // 지저분해 보이므로 지우고, 실제 윤곽선처럼 충분히 길게 이어진 선만 남긴다.
+  const edgeClean = removeSmallComponents(edge, w, h, 6);
+
+  // 팽창(dilate) 단계는 넣지 않는다 — 이제 색칠은 영역 채우기가 아니라 붓으로 누른 부분만
+  // 칠하는 방식이라 선이 닫혀 있을 필요가 없고, 선을 최대한 얇게(1px) 유지하는 쪽이 낫다.
+  const out = coloringCtx.createImageData(w, h);
+  for (let i = 0; i < w * h; i++) {
+    const idx = i * 4;
+    const v = edgeClean[i] ? 0 : 255;
+    out.data[idx] = v; out.data[idx + 1] = v; out.data[idx + 2] = v; out.data[idx + 3] = 255;
+  }
+
+  coloringCtx.putImageData(out, 0, 0);
+  coloringStatus.textContent = "색을 고른 뒤 도안 위를 붓으로 문질러 칠해 보세요.";
+  coloringStatus.style.display = "none";
+}
+
+// 브러시로 누른 부분만 칠한다(윤곽선은 보존). 영역 전체를 채우는 방식이 아니라
+// 실제 붓으로 칠하듯 지나간 자리만 색이 입혀진다. 굵기는 슬라이더로 조절 가능.
+let coloringBrushRadius = 13;
+const brushSizeSlider = document.getElementById("brushSizeSlider");
+const brushSizeValue = document.getElementById("brushSizeValue");
+brushSizeSlider.addEventListener("input", () => {
+  coloringBrushRadius = parseInt(brushSizeSlider.value, 10);
+  brushSizeValue.textContent = coloringBrushRadius;
+  updateColoringCursorAppearance();
+});
+
+// 슬라이더를 정교하게 드래그하기 어려운 학생들을 위한 +/- 버튼
+document.getElementById("brushSizeMinusBtn").addEventListener("click", () => {
+  brushSizeSlider.value = Math.max(parseInt(brushSizeSlider.min, 10), parseInt(brushSizeSlider.value, 10) - 2);
+  brushSizeSlider.dispatchEvent(new Event("input"));
+});
+document.getElementById("brushSizePlusBtn").addEventListener("click", () => {
+  brushSizeSlider.value = Math.min(parseInt(brushSizeSlider.max, 10), parseInt(brushSizeSlider.value, 10) + 2);
+  brushSizeSlider.dispatchEvent(new Event("input"));
+});
+
+// ---------- 재료 느낌(물감 / 색연필 / 파스텔) ----------
+const MEDIUMS = [
+  { key: "paint", name: "물감", emoji: "🖌️", desc: "불투명하고 또렷하게 한 번에 칠해져요." },
+  { key: "pencil", name: "색연필", emoji: "✏️", desc: "연하고 거칠게, 여러 번 칠해야 진해져요." },
+  { key: "pastel", name: "파스텔", emoji: "🖍️", desc: "부드럽고 뿌옇게, 가장자리가 자연스럽게 번져요." },
+  { key: "watercolor", name: "수채화", emoji: "💧", desc: "묽고 투명하게 칠해지고, 맞닿은 색끼리 자연스럽게 번져 섞여요." }
+];
+let coloringMedium = "paint";
+const mediumTabsEl = document.getElementById("mediumTabs");
+
+function buildMediumTabs() {
+  MEDIUMS.forEach((m, idx) => {
+    const btn = document.createElement("button");
+    btn.className = "medium-btn" + (idx === 0 ? " active" : "");
+    btn.textContent = `${m.emoji} ${m.name}`;
+    btn.title = m.desc;
+    btn.addEventListener("click", () => {
+      coloringMedium = m.key;
+      document.querySelectorAll(".medium-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      updateColoringCursorAppearance();
+    });
+    mediumTabsEl.appendChild(btn);
+  });
+}
+
+function updateColoringCursorAppearance() {
+  const medium = MEDIUMS.find(m => m.key === coloringMedium) || MEDIUMS[0];
+  coloringBrushCursor.textContent = medium.emoji;
+  coloringBrushCursor.style.fontSize = (14 + coloringBrushRadius) + "px";
+}
+
+function getColoringCanvasPos(e) {
+  const rect = coloringCanvas.getBoundingClientRect();
+  const scaleX = coloringCanvas.width / rect.width;
+  const scaleY = coloringCanvas.height / rect.height;
+  return {
+    x: (e.clientX - rect.left) * scaleX,
+    y: (e.clientY - rect.top) * scaleY
+  };
+}
+
+function paintColoringBrushAt(e, fillRgb) {
+  const { x, y } = getColoringCanvasPos(e);
+  const r = coloringBrushRadius;
+  const w = coloringCanvas.width, h = coloringCanvas.height;
+
+  const minX = Math.max(0, Math.floor(x - r));
+  const minY = Math.max(0, Math.floor(y - r));
+  const maxX = Math.min(w - 1, Math.ceil(x + r));
+  const maxY = Math.min(h - 1, Math.ceil(y + r));
+  const bw = maxX - minX + 1, bh = maxY - minY + 1;
+  if (bw <= 0 || bh <= 0) return;
+
+  const imgData = coloringCtx.getImageData(minX, minY, bw, bh);
+  const data = imgData.data;
+  for (let yy = 0; yy < bh; yy++) {
+    for (let xx = 0; xx < bw; xx++) {
+      const dx = (minX + xx) - x, dy = (minY + yy) - y;
+      const distSq = dx * dx + dy * dy;
+      if (distSq > r * r) continue;
+      const i = (yy * bw + xx) * 4;
+      // 검은 윤곽선 위는 칠하지 않고 보존한다
+      if (data[i] < 80 && data[i + 1] < 80 && data[i + 2] < 80) continue;
+
+      if (coloringMedium === "paint") {
+        // 물감: 불투명하게 한 번에 또렷하게 칠해진다
+        data[i] = fillRgb[0]; data[i + 1] = fillRgb[1]; data[i + 2] = fillRgb[2]; data[i + 3] = 255;
+      } else if (coloringMedium === "pencil") {
+        // 색연필: 매번 일부 픽셀만 거칠게 칠하고, 색도 옅게 섞여서 여러 번 칠해야 진해진다
+        if (Math.random() > 0.55) continue;
+        const a = 0.3;
+        data[i] = data[i] + (fillRgb[0] - data[i]) * a;
+        data[i + 1] = data[i + 1] + (fillRgb[1] - data[i + 1]) * a;
+        data[i + 2] = data[i + 2] + (fillRgb[2] - data[i + 2]) * a;
+        data[i + 3] = 255;
+      } else if (coloringMedium === "pastel") {
+        // 파스텔: 중심은 진하고 가장자리로 갈수록 부드럽게 옅어진다(소프트 엣지)
+        const dist = Math.sqrt(distSq);
+        const falloff = 1 - Math.min(1, dist / r);
+        const a = 0.25 + 0.45 * falloff;
+        data[i] = data[i] + (fillRgb[0] - data[i]) * a;
+        data[i + 1] = data[i + 1] + (fillRgb[1] - data[i + 1]) * a;
+        data[i + 2] = data[i + 2] + (fillRgb[2] - data[i + 2]) * a;
+        data[i + 3] = 255;
+      } else {
+        // 수채화: 묽고 투명하게 색을 얹기만 한다(섞임은 아래 번짐 단계에서 일어난다)
+        const dist = Math.sqrt(distSq);
+        const falloff = 1 - Math.min(1, dist / r);
+        const a = 0.14 + 0.16 * falloff;
+        data[i] = data[i] + (fillRgb[0] - data[i]) * a;
+        data[i + 1] = data[i + 1] + (fillRgb[1] - data[i + 1]) * a;
+        data[i + 2] = data[i + 2] + (fillRgb[2] - data[i + 2]) * a;
+        data[i + 3] = 255;
+      }
+    }
+  }
+
+  // 수채화 전용: 방금 칠한 영역을 주변 색과 살짝 블러(평균)해서, 맞닿은 색끼리
+  // 물에 번지듯 자연스럽게 섞이게 만든다. 검은 윤곽선은 그대로 보존한다.
+  if (coloringMedium === "watercolor") {
+    const snapshot = Uint8ClampedArray.from(data);
+    const isLine = (idx) => snapshot[idx] < 80 && snapshot[idx + 1] < 80 && snapshot[idx + 2] < 80;
+    for (let yy = 0; yy < bh; yy++) {
+      for (let xx = 0; xx < bw; xx++) {
+        const i = (yy * bw + xx) * 4;
+        if (isLine(i)) continue;
+        let rs = 0, gs = 0, bs = 0, cnt = 0;
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let ox = -1; ox <= 1; ox++) {
+            const nx = xx + ox, ny = yy + oy;
+            if (nx < 0 || nx >= bw || ny < 0 || ny >= bh) continue;
+            const ni = (ny * bw + nx) * 4;
+            if (isLine(ni)) continue;
+            rs += snapshot[ni]; gs += snapshot[ni + 1]; bs += snapshot[ni + 2]; cnt++;
+          }
+        }
+        if (cnt === 0) continue;
+        data[i] = rs / cnt; data[i + 1] = gs / cnt; data[i + 2] = bs / cnt;
+      }
+    }
+  }
+
+  coloringCtx.putImageData(imgData, minX, minY);
+}
+
+let coloringPainting = false;
+coloringCanvas.addEventListener("mousedown", (e) => {
+  coloringPainting = true;
+  pushColoringHistory();
+  paintColoringBrushAt(e, selectedFillColor);
+});
+window.addEventListener("mouseup", () => { coloringPainting = false; });
+coloringCanvas.addEventListener("mousemove", (e) => {
+  coloringBrushCursor.style.display = "block";
+  coloringBrushCursor.style.left = e.clientX + "px";
+  coloringBrushCursor.style.top = e.clientY + "px";
+  if (coloringPainting) paintColoringBrushAt(e, selectedFillColor);
+});
+coloringCanvas.addEventListener("mouseleave", () => {
+  coloringBrushCursor.style.display = "none";
+});
+
+regenOutlineBtn.addEventListener("click", () => {
+  if (currentImg) generateOutline(currentImg);
+});
+
+const printOutlineBtn = document.getElementById("printOutlineBtn");
+printOutlineBtn.addEventListener("click", () => {
+  const title = currentArt ? currentArt.title : "명화 도안";
+  const sub = currentArt && currentArt.sub ? currentArt.sub : "";
+  const dataUrl = coloringCanvas.toDataURL("image/png");
+
+  const win = window.open("", "_blank");
+  if (!win) {
+    alert("팝업이 차단되어 출력 화면을 열 수 없습니다. 브라우저의 팝업 차단을 해제한 뒤 다시 시도해 주세요.");
+    return;
+  }
+  win.document.write(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>${title} - 색칠 도안 출력</title>
+<style>
+  body { margin: 0; padding: 24px; font-family: "Malgun Gothic", sans-serif; text-align: center; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p { font-size: 13px; color: #666; margin: 0 0 20px; }
+  img { width: 100%; max-width: 900px; image-rendering: pixelated; }
+  @media print {
+    body { padding: 0; }
+    p { display: none; }
+  }
+</style>
+</head>
+<body>
+  <h1>${title}${sub ? " (" + sub + ")" : ""} — 색칠 도안</h1>
+  <p>인쇄 대화상자가 자동으로 열리지 않으면 Ctrl+P(또는 Cmd+P)를 눌러 주세요.</p>
+  <img src="${dataUrl}" alt="${title} 도안">
+  <script>
+    window.onload = function () { window.print(); };
+  <\/script>
+</body>
+</html>`);
+  win.document.close();
+});
+
+buildColoringPalette();
+buildMediumTabs();
+updateColoringCursorAppearance();
+
+// ---------- 접근성(글씨 크게 / 고대비 / 움직임 줄이기) ----------
+function setupA11yToggle(btnId, bodyClass) {
+  const btn = document.getElementById(btnId);
+  btn.addEventListener("click", () => {
+    const on = document.body.classList.toggle(bodyClass);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+}
+setupA11yToggle("a11yLargeBtn", "a11y-large");
+setupA11yToggle("a11yContrastBtn", "a11y-contrast");
+setupA11yToggle("a11yMotionBtn", "a11y-reduced-motion");
+
+// ---------- 음성으로 듣기(TTS) ----------
+// 글을 읽기 어려운 학생도 교육자료를 귀로 들을 수 있게 한다
+let speaking = false;
+function speakEduText() {
+  if (!("speechSynthesis" in window)) {
+    alert("이 브라우저는 음성 읽기를 지원하지 않습니다.");
+    return;
+  }
+  if (speaking) {
+    window.speechSynthesis.cancel();
+    speaking = false;
+    readAloudBtn.textContent = "🔊 음성으로 듣기";
+    return;
+  }
+  const text = eduBox.textContent.replace("📖 선생님이 들려주는 이야기", "").trim();
+  if (!text) return;
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = "ko-KR";
+  utter.rate = 0.95;
+  utter.onend = () => { speaking = false; readAloudBtn.textContent = "🔊 음성으로 듣기"; };
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(utter);
+  speaking = true;
+  readAloudBtn.textContent = "⏹️ 멈추기";
+}
+readAloudBtn.addEventListener("click", speakEduText);
+
+// ---------- 되돌리기(실행 취소) ----------
+// 도안에 실수로 칠했을 때 바로 전 상태로 되돌릴 수 있게, 붓질이 끝날 때마다 상태를 저장해 둔다
+const coloringHistory = [];
+const COLORING_HISTORY_MAX = 25;
+
+function pushColoringHistory() {
+  coloringHistory.push(coloringCtx.getImageData(0, 0, coloringCanvas.width, coloringCanvas.height));
+  if (coloringHistory.length > COLORING_HISTORY_MAX) coloringHistory.shift();
+}
+
+function undoColoring() {
+  if (coloringHistory.length === 0) return;
+  const prev = coloringHistory.pop();
+  coloringCtx.putImageData(prev, 0, 0);
+}
+
+undoColoringBtn.addEventListener("click", undoColoring);
+</script>
+</body>
+</html>
