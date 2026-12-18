@@ -26,6 +26,10 @@
     color: var(--ink);
     padding: 24px 32px 60px;
   }
+  .page-wrap {
+    max-width: 1500px;
+    margin: 0 auto;
+  }
   h1 {
     font-size: 26px;
     margin: 0 0 4px;
@@ -223,6 +227,9 @@
     gap: 28px;
     align-items: flex-start;
     flex-wrap: wrap;
+    max-width: 1500px;
+    margin: 0 auto;
+    justify-content: center;
   }
   .canvas-wrap {
     position: relative;
@@ -231,6 +238,9 @@
     border-radius: 22px;
     padding: 14px;
     box-shadow: 0 8px 20px rgba(255,143,171,0.14);
+    flex: 3 1 640px;
+    max-width: 820px;
+    text-align: center;
   }
   .edu-box {
     display: none;
@@ -267,6 +277,11 @@
     border-radius: 14px;
     cursor: none;
   }
+  #canvas {
+    max-width: 100%;
+    width: 100%;
+    margin: 0 auto;
+  }
   .status {
     font-size: 13px;
     color: #888;
@@ -286,8 +301,9 @@
     mix-blend-mode: difference;
   }
   .panel {
-    flex: 1;
+    flex: 2 1 360px;
     min-width: 340px;
+    max-width: 440px;
     background: #fff;
     border: 3px solid #e9e4ff;
     border-radius: 22px;
@@ -672,6 +688,7 @@
 </style>
 </head>
 <body>
+<div class="page-wrap">
 
 <h1>🎨 명화 색 분석기</h1>
 <p class="lead">명화 위를 클릭하면 그 지점의 색을 추출하고, 빨강·노랑·파랑(미술의 3원색)과 흰색·검정을 어떤 비율로 섞어야 비슷한 색이 나오는지 계산해서 보여줍니다.</p>
@@ -813,6 +830,7 @@
 <div class="brush-cursor-paint" id="mixBrushCursor">🖌️</div>
 <div class="brush-cursor-paint" id="coloringBrushCursor">🖌️</div>
 
+</div>
 <script>
 // ---------- 명화 데이터 (국가별로 그룹화, 저작권 확인된 작품만) ----------
 const COUNTRIES = [
@@ -1840,7 +1858,38 @@ function generateOutline(img) {
     out.data[idx] = v; out.data[idx + 1] = v; out.data[idx + 2] = v; out.data[idx + 3] = 255;
   }
 
-  coloringCtx.putImageData(out, 0, 0);
+  // 6단계: 계단현상(픽셀이 뚝뚝 끊겨 보이는 느낌) 완화 — 한 번 축소했다가 다시 확대해서
+  // 브라우저의 자연스러운 보간을 거치게 한 뒤, 흐려진 만큼 다시 대비를 높여 선은 또렷하되
+  // 가장자리만 부드럽게(anti-alias) 보이도록 만든다.
+  const rawCanvas = document.createElement("canvas");
+  rawCanvas.width = w; rawCanvas.height = h;
+  rawCanvas.getContext("2d").putImageData(out, 0, 0);
+
+  const smallW = Math.max(1, Math.round(w / 2));
+  const smallH = Math.max(1, Math.round(h / 2));
+  const smallCanvas = document.createElement("canvas");
+  smallCanvas.width = smallW; smallCanvas.height = smallH;
+  const smallCtx = smallCanvas.getContext("2d");
+  smallCtx.imageSmoothingEnabled = true;
+  smallCtx.imageSmoothingQuality = "high";
+  smallCtx.drawImage(rawCanvas, 0, 0, smallW, smallH);
+
+  coloringCtx.imageSmoothingEnabled = true;
+  coloringCtx.imageSmoothingQuality = "high";
+  coloringCtx.clearRect(0, 0, w, h);
+  coloringCtx.drawImage(smallCanvas, 0, 0, w, h);
+
+  const smoothed = coloringCtx.getImageData(0, 0, w, h);
+  const sd = smoothed.data;
+  for (let i = 0; i < sd.length; i += 4) {
+    let v = sd[i];
+    if (v < 120) v = 0;
+    else if (v > 210) v = 255;
+    else v = Math.round((v - 120) * (255 / 90));
+    sd[i] = v; sd[i + 1] = v; sd[i + 2] = v;
+  }
+  coloringCtx.putImageData(smoothed, 0, 0);
+
   coloringStatus.textContent = "색을 고른 뒤 도안 위를 붓으로 문질러 칠해 보세요.";
   coloringStatus.style.display = "none";
 }
