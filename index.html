@@ -932,81 +932,14 @@ const ARTWORKS_BY_COUNTRY = {
   ],
 };
 
-// ---------- 오리지널 캐릭터 (실제 애니메이션/게임 캐릭터는 저작권 문제로 사용할 수 없어,
-// 같은 '귀여운 마스코트' 느낌으로 직접 그린 오리지널 캐릭터입니다) ----------
-function svgToDataUrl(svg) {
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-}
-
-const CHARACTER_SVGS = {
-  cat: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-    <rect width="300" height="300" fill="#ffffff"/>
-    <polygon points="80,110 110,55 132,120" fill="#fbe7c6"/>
-    <polygon points="220,110 190,55 168,120" fill="#fbe7c6"/>
-    <polygon points="88,104 108,76 118,114" fill="#f6c98f"/>
-    <polygon points="212,104 192,76 182,114" fill="#f6c98f"/>
-    <ellipse cx="150" cy="195" rx="95" ry="82" fill="#fbe7c6"/>
-    <circle cx="112" cy="188" r="24" fill="#ffffff"/>
-    <circle cx="188" cy="188" r="24" fill="#ffffff"/>
-    <circle cx="116" cy="191" r="10" fill="#3a3a3a"/>
-    <circle cx="184" cy="191" r="10" fill="#3a3a3a"/>
-    <ellipse cx="150" cy="215" rx="10" ry="7" fill="#f28ba8"/>
-    <circle cx="92" cy="222" r="15" fill="#fcd3df"/>
-    <circle cx="208" cy="222" r="15" fill="#fcd3df"/>
-    <path d="M150 218 q-18 10 -36 4" stroke="#3a3a3a" stroke-width="3" fill="none"/>
-    <path d="M150 218 q18 10 36 4" stroke="#3a3a3a" stroke-width="3" fill="none"/>
-  </svg>`,
-  robot: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-    <rect width="300" height="300" fill="#ffffff"/>
-    <rect x="40" y="135" width="36" height="85" rx="16" fill="#9ec9ec"/>
-    <rect x="224" y="135" width="36" height="85" rx="16" fill="#9ec9ec"/>
-    <rect x="70" y="90" width="160" height="150" rx="32" fill="#bfe3ff"/>
-    <rect x="96" y="120" width="108" height="70" rx="18" fill="#ffffff"/>
-    <circle cx="130" cy="155" r="15" fill="#2b6fb3"/>
-    <circle cx="170" cy="155" r="15" fill="#2b6fb3"/>
-    <rect x="118" y="183" width="64" height="10" rx="5" fill="#2b6fb3"/>
-    <rect x="140" y="55" width="20" height="40" rx="8" fill="#9ec9ec"/>
-    <circle cx="150" cy="50" r="15" fill="#ffd166"/>
-    <rect x="100" y="245" width="42" height="40" rx="10" fill="#9ec9ec"/>
-    <rect x="158" y="245" width="42" height="40" rx="10" fill="#9ec9ec"/>
-  </svg>`,
-  bunny: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-    <rect width="300" height="300" fill="#ffffff"/>
-    <ellipse cx="110" cy="80" rx="23" ry="72" fill="#ffd9e6"/>
-    <ellipse cx="190" cy="80" rx="23" ry="72" fill="#ffd9e6"/>
-    <ellipse cx="110" cy="85" rx="11" ry="52" fill="#ff9ebd"/>
-    <ellipse cx="190" cy="85" rx="11" ry="52" fill="#ff9ebd"/>
-    <ellipse cx="150" cy="205" rx="88" ry="78" fill="#ffd9e6"/>
-    <circle cx="124" cy="198" r="21" fill="#ffffff"/>
-    <circle cx="176" cy="198" r="21" fill="#ffffff"/>
-    <circle cx="128" cy="201" r="9" fill="#3a3a3a"/>
-    <circle cx="172" cy="201" r="9" fill="#3a3a3a"/>
-    <ellipse cx="150" cy="222" rx="9" ry="6" fill="#ff6f91"/>
-    <circle cx="150" cy="152" r="13" fill="#ffd166"/>
-    <circle cx="150" cy="152" r="5" fill="#f2a900"/>
-  </svg>`,
-  penguin: `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300" viewBox="0 0 300 300">
-    <rect width="300" height="300" fill="#ffffff"/>
-    <ellipse cx="90" cy="195" rx="19" ry="38" fill="#37474f"/>
-    <ellipse cx="210" cy="195" rx="19" ry="38" fill="#37474f"/>
-    <ellipse cx="150" cy="195" rx="82" ry="92" fill="#37474f"/>
-    <ellipse cx="150" cy="212" rx="50" ry="67" fill="#ffffff"/>
-    <circle cx="128" cy="150" r="15" fill="#ffffff"/>
-    <circle cx="172" cy="150" r="15" fill="#ffffff"/>
-    <circle cx="131" cy="153" r="7" fill="#1b1b1b"/>
-    <circle cx="169" cy="153" r="7" fill="#1b1b1b"/>
-    <polygon points="138,166 162,166 150,182" fill="#ff9f1c"/>
-    <ellipse cx="118" cy="266" rx="17" ry="9" fill="#ff9f1c"/>
-    <ellipse cx="182" cy="266" rx="17" ry="9" fill="#ff9f1c"/>
-  </svg>`
-};
-
-COUNTRIES.push({ code: "character", flag: "🎨", name: "오리지널 캐릭터" });
+// ---------- 클래식 캐릭터 (저작권이 완전히 만료되어 공개 저작물이 된 고전 캐릭터만 사용합니다.
+// 최신 애니메이션·게임 캐릭터는 저작권이 살아있어 이 공개 웹사이트에는 넣을 수 없습니다.) ----------
+COUNTRIES.push({ code: "character", flag: "🎨", name: "클래식 캐릭터" });
 ARTWORKS_BY_COUNTRY.character = [
-  { id: "ch1", title: "몽글이", sub: "오리지널 고양이 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.cat), edu: "이 캐릭터는 실제로 존재하는 애니메이션이나 게임 캐릭터가 아니라, 이 수업을 위해 새로 그린 오리지널 캐릭터예요. 저작권이 있는 캐릭터는 허락 없이 가져다 쓸 수 없기 때문에, 비슷한 '귀여운 마스코트' 느낌을 동그라미와 세모 같은 기본 도형만으로 직접 만들어 봤어요. 귀의 삼각형, 얼굴의 원, 볼의 작은 원을 어떻게 배치했는지 살펴보면 여러분도 똑같은 방법으로 나만의 캐릭터를 디자인할 수 있어요." },
-  { id: "ch2", title: "삐용로봇", sub: "오리지널 로봇 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.robot), edu: "네모(사각형)는 '단단하고 기계적인 느낌'을, 동그라미(원)는 '부드럽고 친근한 느낌'을 줘요. 이 로봇 캐릭터는 몸통과 팔다리는 각진 사각형으로, 머리와 눈은 둥글게 그려서 튼튼하지만 무섭지 않은 로봇의 성격을 표현했어요. 안테나 끝의 노란 별은 로봇이 신호를 보내거나 생각할 때 반짝인다고 상상하며 그린 장치예요." },
-  { id: "ch3", title: "방울토끼", sub: "오리지널 토끼 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.bunny), edu: "귀를 길게 그릴수록 캐릭터가 더 어리고 귀여워 보이는 효과가 있어요. 이 캐릭터는 몸통보다 머리를 크게, 귀는 몸 길이만큼 길게 그려서 아기자기한 느낌을 강조했어요. 머리 위의 방울은 토끼가 움직일 때마다 딸랑딸랑 소리가 난다는 설정으로 붙여준 장식이에요." },
-  { id: "ch4", title: "구슬펭귄", sub: "오리지널 펭귄 캐릭터", url: svgToDataUrl(CHARACTER_SVGS.penguin), edu: "검정과 흰색처럼 아주 다른 두 색을 함께 쓰면 캐릭터가 멀리서도 또렷하게 눈에 띄어요. 이 펭귄 캐릭터는 몸 전체는 검정과 흰색으로만 그리고, 부리와 발에만 주황색을 써서 시선이 자연스럽게 얼굴로 모이게 만들었어요. 이렇게 '포인트 컬러'를 한 군데에만 쓰는 건 실제 애니메이션 캐릭터 디자인에서도 자주 쓰이는 방법이에요." }
+  { id: "ch1", title: "미키마우스(증기선 윌리)", sub: "월트 디즈니, 1928", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Mickey_Mouse_-_Steamboat_Willie_%281928%29.jpg/960px-Mickey_Mouse_-_Steamboat_Willie_%281928%29.jpg", edu: "이 그림은 1928년 월트 디즈니가 만든 첫 번째 미키마우스 애니메이션 '증기선 윌리(Steamboat Willie)'의 한 장면이에요. 이 초창기 버전의 미키마우스는 저작권 보호 기간이 끝나 2024년부터 미국에서 누구나 자유롭게 쓸 수 있는 '퍼블릭 도메인(공공 저작물)'이 되었어요. 지금 우리가 아는 빨간 반바지를 입은 미키와 달리, 둥근 눈과 길쭉한 코를 가진 모습이 이 시절의 특징이에요." },
+  { id: "ch2", title: "곰돌이 푸와 친구들", sub: "E.H. 셰퍼드, 1926", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3e/Winnie-the-Pooh_132.png/960px-Winnie-the-Pooh_132.png", edu: "영국 작가 A.A. 밀른이 쓴 동화책 《곰돌이 푸(Winnie-the-Pooh)》(1926)에 실린, 삽화가 E.H. 셰퍼드가 직접 그린 원래 그림이에요. 디즈니가 훗날 알록달록하게 다시 그린 곰돌이 푸와 달리, 처음에는 이렇게 섬세한 펜 선으로만 그려졌답니다. 출간된 지 100년 가까이 지나 저작권이 끝나서 누구나 자유롭게 쓸 수 있어요." },
+  { id: "ch3", title: "펠릭스 더 캣", sub: "오토 메스머, 1919", url: "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/Felixthecat.svg/960px-Felixthecat.svg.png", edu: "1919년에 처음 등장한 '펠릭스 더 캣(Felix the Cat)'은 월트 디즈니의 미키마우스보다도 먼저 사랑받았던 만화 캐릭터예요. 소리 없는 무성영화 시대에 태어난 아주 오래된 캐릭터라 저작권이 이미 끝났고, 눈과 꼬리를 과장해서 움직이며 감정을 표현하는 것으로 유명해요." },
+  { id: "ch4", title: "회중시계를 든 흰토끼", sub: "존 테니얼, 1865", url: "https://upload.wikimedia.org/wikipedia/commons/d/da/Alice_par_John_Tenniel_02.png", edu: "영국 작가 루이스 캐럴이 쓴 《이상한 나라의 앨리스》(1865)에 실린, 삽화가 존 테니얼의 원작 그림이에요. 회중시계를 들고 '늦었다, 늦었어!'라고 외치며 서두르는 흰토끼의 모습은 이 책에서 가장 유명한 장면 중 하나예요. 160년 가까이 된 아주 오래된 그림이라 저작권이 완전히 끝났어요." }
 ];
 
 // ---------- 5개 기준색(앵커) : 빨강/노랑/파랑/흰색/검정 ----------
